@@ -13,6 +13,18 @@ const games = [
 // },
 // 新しいものほど上の方に追加していく想定
 {
+    title: "IQテスト",
+    description: "説明",
+    author: "RYO",
+    addedDate: "2026-11-15",
+    genre: "脳トレ",
+    icon: "./gameIcons/IQTest.svg",
+    // event: "テストタグ",
+    ai: "ChatGPT",
+    href: "./games/IQTest/",
+    enabled: true
+},
+{
     title: "お散歩マッピング",
     description: "歩いたところをマッピングします。",
     author: "RYO",
@@ -20,7 +32,7 @@ const games = [
     genre: "位置情報ゲーム",
     icon: "./gameIcons/WalkMap.svg",
     ai: "ChatGPT",
-    href: "./games/WalkMap.html",
+    href: "./games/WalkMap/",
     enabled: true
 },
 {
@@ -31,7 +43,7 @@ const games = [
     genre: "パズル",
     icon: "./gameIcons/slide-puzzle.svg",
     ai: "ChatGPT",
-    href: "./games/SlidePuzzle.html",
+    href: "./games/SlidePuzzle/",
     enabled: true
 },
 {
@@ -42,7 +54,7 @@ const games = [
     genre: "パズル",
     icon: "./gameIcons/nonogram.svg",
     ai: "ChatGPT",
-    href: "./games/Nonogram.html",
+    href: "./games/Nonogram/",
     enabled: true
 },
 {
@@ -53,7 +65,7 @@ const games = [
     genre: "パズル",
     icon: "./gameIcons/1024.svg",
     ai: "ChatGPT",
-    href: "./games/1024.html",
+    href: "./games/1024/",
     enabled: true
 },
 {
@@ -64,7 +76,7 @@ const games = [
     genre: "パズル",
     icon: "./gameIcons/DropNumber.svg",
     ai: "ChatGPT",
-    href: "./games/DropNumber.html",
+    href: "./games/DropNumber/",
     enabled: true
 },
 {
@@ -75,7 +87,7 @@ const games = [
     genre: "アクション",
     icon: "./gameIcons/Zazen.svg",
     ai: "ChatGPT",
-    href: "./games/Zazen.html",
+    href: "./games/Zazen/",
     enabled: true
 },
 ];

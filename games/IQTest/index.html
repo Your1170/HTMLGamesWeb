@@ -1,0 +1,1415 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>IQ TEST - Cognitive Assessment</title>
+
+<style>
+/* 基本設定 */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; min-height: 100vh; font-family: "Helvetica Neue", Arial, "Noto Sans JP", sans-serif; background: #101827; color: #e8edf7; }
+button, textarea { font: inherit; }
+.hidden { display: none !important; }
+
+/* 共通レイアウト */
+.container { width: min(100% - 32px, 760px); margin: 0 auto; padding: 35px 0 60px; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 45px; }
+.logo { font-size: 15px; font-weight: 800; letter-spacing: 3px; color: #8baaff; }
+.version { font-size: 11px; color: #71809a; letter-spacing: 1px; }
+.panel { padding: 34px; background: #192438; border: 1px solid #2a3953; border-radius: 16px; }
+.eyebrow { margin-bottom: 12px; color: #8baaff; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+h1 { margin: 0 0 18px; font-size: clamp(27px, 6vw, 40px); line-height: 1.3; }
+h2 { margin: 0 0 15px; font-size: 22px; }
+.description { color: #aab6ca; font-size: 14px; line-height: 1.9; }
+
+/* 注意書き */
+.notice { margin: 20px 0; padding: 15px; background: #252d40; border-left: 3px solid #e0ae62; border-radius: 5px; color: #c5cede; font-size: 12px; line-height: 1.8; }
+.notice strong { color: #e9bd79; }
+
+/* スタート画面 */
+.test-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0; }
+.info-item { padding: 17px 10px; text-align: center; background: #111c2d; border-radius: 10px; }
+.info-value { display: block; margin-bottom: 5px; color: #8baaff; font-size: 25px; font-weight: 800; }
+.info-label { color: #8795ac; font-size: 11px; }
+.category-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 22px 0 28px; }
+.category-item { padding: 12px 14px; background: #111c2d; border-radius: 8px; color: #c1cde0; font-size: 13px; }
+.category-item span { color: #8baaff; margin-right: 8px; }
+.primary-button { width: 100%; padding: 16px; border: 0; border-radius: 9px; background: #6288f5; color: white; font-weight: 700; cursor: pointer; transition: .2s; }
+.primary-button:hover { background: #7899ff; transform: translateY(-1px); }
+
+/* テスト画面 */
+.test-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 22px; }
+.question-number { color: #8baaff; font-size: 13px; font-weight: 700; }
+.timer { padding: 9px 14px; background: #111c2d; border-radius: 8px; color: #e8edf7; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.timer.warning { color: #ff7777; }
+.progress-track { height: 5px; margin-bottom: 30px; overflow: hidden; background: #29374d; border-radius: 10px; }
+.progress-bar { width: 0%; height: 100%; background: #6d91ff; transition: width .3s; }
+.category-tag { display: inline-block; margin-bottom: 15px; padding: 6px 11px; background: #26395b; border-radius: 5px; color: #9bb5ff; font-size: 11px; font-weight: 700; }
+.question-text { margin: 0 0 25px; font-size: clamp(19px, 4vw, 25px); line-height: 1.7; font-weight: 700; white-space: pre-line; }
+.question-sub { margin: -12px 0 22px; color: #8c9bb2; font-size: 13px; line-height: 1.7; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.option { min-height: 62px; padding: 14px; display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid #34445f; border-radius: 9px; background: #111c2d; color: #e4eaf5; cursor: pointer; transition: .2s; }
+.option:hover { border-color: #7899ff; background: #1e304d; }
+.option.selected { border-color: #7899ff; background: #253c64; }
+.option-letter { display: grid; place-items: center; flex-shrink: 0; width: 27px; height: 27px; border-radius: 6px; background: #293b5b; color: #a8bdff; font-size: 12px; font-weight: 700; }
+.option-text { font-size: 15px; line-height: 1.5; }
+.question-footer { display: flex; justify-content: flex-end; margin-top: 22px; }
+.next-button { min-width: 150px; padding: 13px 20px; border: 0; border-radius: 8px; background: #6288f5; color: white; font-weight: 700; cursor: pointer; }
+.next-button:disabled { background: #39455a; color: #8591a5; cursor: not-allowed; }
+
+/* 簡易メモ */
+.memo-area { margin-top: 28px; padding: 17px; background: #111c2d; border: 1px solid #2c3d58; border-radius: 10px; }
+.memo-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.memo-title { color: #b9c9e4; font-size: 13px; font-weight: 700; }
+.memo-caption { color: #71809a; font-size: 11px; }
+.memo-input { display: block; width: 100%; min-height: 95px; padding: 12px; resize: vertical; border: 1px solid #34445f; border-radius: 7px; outline: none; background: #192438; color: #e8edf7; font-size: 14px; line-height: 1.7; }
+.memo-input:focus { border-color: #7899ff; }
+.memo-input::placeholder { color: #687991; }
+
+/* 結果画面 */
+.result-score { margin: 24px 0; padding: 30px 15px; text-align: center; background: #111c2d; border-radius: 12px; }
+.score-label { color: #9aa9bf; font-size: 12px; letter-spacing: 2px; }
+.score-number { margin: 10px 0; color: #8baaff; font-size: clamp(55px, 12vw, 80px); font-weight: 800; line-height: 1.2; }
+.score-caption { color: #aab6ca; font-size: 13px; }
+.result-summary { margin: 15px 0 25px; padding: 15px; background: #111c2d; border-radius: 9px; color: #c3cee0; font-size: 14px; line-height: 1.8; }
+.section-title { margin: 30px 0 15px; font-size: 16px; }
+.category-result { margin-bottom: 16px; }
+.category-result-head { display: flex; justify-content: space-between; margin-bottom: 7px; color: #c5d0e2; font-size: 13px; }
+.category-track { height: 7px; overflow: hidden; background: #344158; border-radius: 10px; }
+.category-fill { height: 100%; background: #7899ff; border-radius: 10px; }
+.memo-result { margin: 15px 0; padding: 18px; background: #111c2d; border: 1px solid #34445f; border-radius: 10px; }
+.memo-result-title { margin-bottom: 15px; color: #b9c9e4; font-size: 14px; font-weight: 700; }
+.memo-result-row { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0; color: #c5d0e2; font-size: 13px; }
+.memo-result-value { font-weight: 700; color: #8baaff; }
+.memo-result-note { margin-top: 13px; color: #8999b1; font-size: 11px; line-height: 1.8; }
+.review-item { margin-bottom: 12px; padding: 16px; background: #111c2d; border-radius: 9px; }
+.review-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+.correct { color: #72d8a4; }
+.incorrect { color: #ff8585; }
+.review-question { margin-bottom: 10px; font-size: 14px; line-height: 1.7; }
+.review-detail { color: #9dacc2; font-size: 12px; line-height: 1.8; }
+.disclaimer { margin-top: 25px; padding: 15px; border: 1px solid #344158; border-radius: 9px; color: #aab6ca; font-size: 12px; line-height: 1.9; }
+.restart-button { margin-top: 25px; }
+
+
+/* モード選択 */
+.mode-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0; }
+.mode-option { padding: 17px; border: 1px solid #34445f; border-radius: 10px; background: #111c2d; color: #e4eaf5; text-align: left; cursor: pointer; transition: .2s; }
+.mode-option:hover { border-color: #7899ff; }
+.mode-option.selected { border-color: #7899ff; background: #253c64; box-shadow: inset 0 0 0 1px #7899ff; }
+.mode-option strong { display: block; margin-bottom: 5px; color: #a8bdff; font-size: 20px; }
+.mode-option span { color: #9aa9bf; font-size: 12px; line-height: 1.7; }
+.difficulty-tag { display: inline-block; margin: 0 0 12px 8px; padding: 5px 9px; border-radius: 5px; background: #303d54; color: #c4d0e5; font-size: 11px; font-weight: 700; }
+.difficulty-easy { color: #82d9ad; }
+.difficulty-medium { color: #f0c477; }
+.difficulty-hard { color: #ff9292; }
+.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 24px 0; }
+.share-button { padding: 14px 12px; border: 1px solid #425777; border-radius: 9px; background: #1d3150; color: #e8edf7; font-weight: 700; cursor: pointer; transition: .2s; }
+.share-button:hover { background: #29446d; border-color: #7899ff; }
+.share-button.primary-share { border-color: #6288f5; background: #6288f5; }
+.share-button.primary-share:hover { background: #7899ff; }
+
+/* スマートフォン対応 */
+@media (max-width: 600px) {
+  .container { width: min(100% - 22px, 760px); padding-top: 20px; }
+  .header { margin-bottom: 25px; }
+  .panel { padding: 22px 17px; }
+  .test-info { gap: 7px; }
+  .info-item { padding: 13px 5px; }
+  .info-value { font-size: 21px; }
+  .category-list { gap: 7px; }
+  .category-item { padding: 11px 8px; font-size: 11px; }
+  .options { grid-template-columns: 1fr; gap: 9px; }
+  .option { min-height: 55px; }
+  .question-footer { margin-top: 20px; }
+  .next-button { width: 100%; }
+  .memo-area { padding: 13px; }
+  .memo-caption { font-size: 10px; }
+  .mode-selector, .share-actions { grid-template-columns: 1fr; }
+  .mode-option { padding: 14px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <header class="header">
+    <div class="logo">IQ TEST</div>
+    <div class="version">COGNITIVE ASSESSMENT / 04</div>
+  </header>
+
+  <!-- スタート画面 -->
+  <main id="startScreen" class="panel">
+    <div class="eyebrow">COGNITIVE ABILITY TEST</div>
+    <h1>あなたの思考力を<br>試してみよう。</h1>
+    <p class="description">
+      数字・図形・言葉・論理など、さまざまな問題を通じて思考力を測定します。<br>
+      30問・60問のモードを選び、数字・図形・言葉・論理などの問題に挑戦しましょう。
+    </p>
+
+    <h2>テストモード</h2>
+    <div class="mode-selector">
+      <button type="button" class="mode-option selected" id="mode30" onclick="selectMode(30)">
+        <strong>30問モード</strong>
+        <span>制限時間：30分<br>各分野・難易度からバランスよく出題</span>
+      </button>
+      <button type="button" class="mode-option" id="mode60" onclick="selectMode(60)">
+        <strong>60問モード</strong>
+        <span>制限時間：60分<br>全問題に挑戦する本格モード</span>
+      </button>
+    </div>
+    <div class="test-info">
+      <div class="info-item">
+        <span class="info-value" id="modeQuestionCount">30</span>
+        <span class="info-label">問題数</span>
+      </div>
+      <div class="info-item">
+        <span class="info-value" id="modeTimeLimit">30分</span>
+        <span class="info-label">制限時間</span>
+      </div>
+      <div class="info-item">
+        <span class="info-value">5</span>
+        <span class="info-label">測定分野</span>
+      </div>
+    </div>
+
+    <h2>測定する能力</h2>
+    <div class="category-list">
+      <div class="category-item"><span>01</span>数列推理</div>
+      <div class="category-item"><span>02</span>図形推理</div>
+      <div class="category-item"><span>03</span>論理推理</div>
+      <div class="category-item"><span>04</span>言語推理</div>
+      <div class="category-item"><span>05</span>数量推理</div>
+    </div>
+
+    <div class="notice">
+      <strong>テストに関する重要な注意事項</strong><br>
+      このテストは独自に作成した問題による簡易的な能力測定です。
+      医学的・心理学的に認定されたIQ値を測定するものではありません。
+      表示される数値は参考スコアであり、正式な知能指数を示すものではありません。
+    </div>
+
+    <p class="description">
+      【テストルール】<br>
+      ・紙、ペン、電卓などの使用は禁止<br>
+      ・インターネット検索や他人への相談は禁止<br>
+      ・選択したモードに応じて30問／30分、または60問／60分<br>
+      ・回答後は前の問題に戻れません<br>
+      ・問題と選択肢の順番は毎回ランダムです<br>・各問題には易しい・普通・難しいの3段階があります<br>
+      ・メモ欄の使用状況は記録されますが、スコアには影響しません
+    </p>
+
+    <button class="primary-button" onclick="startTest()">テストを開始する</button>
+  </main>
+
+  <!-- テスト画面 -->
+  <main id="testScreen" class="panel hidden">
+    <div class="test-top">
+      <div class="question-number" id="questionNumber">QUESTION 01 / 30</div>
+      <div class="timer" id="timer">30:00</div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="category-tag" id="categoryTag"></div>
+    <span class="difficulty-tag" id="difficultyTag"></span>
+    <h2 class="question-text" id="questionText"></h2>
+    <p class="question-sub" id="questionSub"></p>
+
+    <div class="options" id="options"></div>
+
+    <!-- 簡易メモ -->
+    <div class="memo-area">
+      <div class="memo-header">
+        <span class="memo-title">簡易メモ</span>
+        <span class="memo-caption">次の問題に進むと自動消去されます</span>
+      </div>
+      <textarea
+        id="memoInput"
+        class="memo-input"
+        placeholder="考えたことなどを自由に入力できます..."
+      ></textarea>
+    </div>
+
+    <div class="question-footer">
+      <button class="next-button" id="nextButton" disabled onclick="nextQuestion()">次の問題へ</button>
+    </div>
+  </main>
+
+  <!-- 結果画面 -->
+  <main id="resultScreen" class="panel hidden">
+    <div class="eyebrow">TEST COMPLETED</div>
+    <h1>テスト結果</h1>
+
+    <div class="result-score">
+      <div class="score-label">参考スコア</div>
+      <div class="score-number" id="scoreNumber">100</div>
+      <div class="score-caption">独自換算による参考指数</div>
+    </div>
+
+    <div class="result-summary" id="resultSummary"></div>
+
+    <div class="share-actions">
+      <button type="button" class="share-button primary-share" onclick="shareToX()">Xで結果を投稿</button>
+      <button type="button" class="share-button" onclick="copyShareText()">投稿文をコピー</button>
+    </div>
+
+    <!-- メモ使用状況 -->
+    <div class="memo-result">
+      <div class="memo-result-title">メモ使用状況</div>
+      <div class="memo-result-row">
+        <span>メモの使用</span>
+        <span class="memo-result-value" id="memoUsedLabel">未使用</span>
+      </div>
+      <div class="memo-result-row">
+        <span>メモを使用した問題数</span>
+        <span class="memo-result-value" id="memoCountLabel">0 / 30問</span>
+      </div>
+      <div class="memo-result-row">
+        <span>メモ使用率</span>
+        <span class="memo-result-value" id="memoRateLabel">0%</span>
+      </div>
+      <div class="memo-result-note">
+        ※ メモ使用状況は参考情報です。参考スコアの計算には影響しません。
+      </div>
+    </div>
+
+    <h2 class="section-title">分野別成績</h2>
+    <div id="categoryResults"></div>
+
+    <h2 class="section-title">問題ごとの解説</h2>
+    <div id="reviewResults"></div>
+
+    <div class="disclaimer">
+      <strong>【重要：測定結果について】</strong><br>
+      このテストは独自に作成した問題による非標準化テストです。
+      医学的・心理学的に認定されたIQ値を測定するものではありません。
+      表示される参考スコアは難易度別の独自配点を一定の範囲に換算した便宜的な数値であり、正式なIQ値ではありません。
+      年齢別の標準化、受検者集団に基づく基準値の設定、信頼性・妥当性の検証、時間による能力補正などは行っていません。
+      実際の知能指数を測定するには、専門機関による標準化された知能検査を受ける必要があります。
+    </div>
+
+    <button class="primary-button restart-button" onclick="location.reload()">もう一度挑戦する</button>
+  </main>
+
+</div>
+<script src="../common/home-button.js" defer></script>
+<script>
+/* ========================================
+   問題データ
+======================================== */
+
+const questionBank = [
+
+  // 数列推理 1～6
+  {
+    category: "数列推理",
+    question: "次の数列の「？」に入る数字は何でしょう？\n\n2 → 6 → 12 → 20 → 30 → ？",
+    sub: "数列の規則性を考えてください。",
+    options: ["36", "40", "42", "44"],
+    answer: 2,
+    explanation: "差が4、6、8、10と2ずつ増えています。次は12を足すため、30＋12＝42です。"
+  },
+  {
+    category: "数列推理",
+    question: "次の数列の「？」に入る数字は何でしょう？\n\n3 → 9 → 27 → 81 → ？",
+    sub: "一定の規則で数字が変化しています。",
+    options: ["162", "189", "216", "243"],
+    answer: 3,
+    explanation: "直前の数字を3倍しています。81×3＝243です。"
+  },
+  {
+    category: "数列推理",
+    question: "次の数列の「？」に入る数字は何でしょう？\n\n1 → 1 → 2 → 3 → 5 → 8 → ？",
+    sub: "前の数字との関係に注目してください。",
+    options: ["11", "12", "13", "15"],
+    answer: 2,
+    explanation: "直前の2つの数字を足す規則です。5＋8＝13です。"
+  },
+  {
+    category: "数列推理",
+    question: "次の数列の「？」に入る数字は何でしょう？\n\n100 → 96 → 88 → 76 → 60 → ？",
+    sub: "減少する幅に注目してください。",
+    options: ["36", "40", "42", "44"],
+    answer: 1,
+    explanation: "4、8、12、16と減少幅が4ずつ増えています。次は20を引くため、40です。"
+  },
+  {
+    category: "数列推理",
+    question: "次の数列の「？」に入る数字は何でしょう？\n\n2 → 5 → 11 → 23 → 47 → ？",
+    sub: "数字の増え方に注目してください。",
+    options: ["89", "93", "95", "97"],
+    answer: 2,
+    explanation: "直前の数字を2倍して1を足しています。47×2＋1＝95です。"
+  },
+  {
+    category: "数列推理",
+    question: "次の数列の「？」に入る数字は何でしょう？\n\n4 → 7 → 13 → 25 → 49 → ？",
+    sub: "前の数字と次の数字の関係を考えてください。",
+    options: ["95", "96", "97", "99"],
+    answer: 2,
+    explanation: "直前の数字を2倍して1を引いています。49×2－1＝97です。"
+  },
+
+  // 図形推理 7～12
+  {
+    category: "図形推理",
+    question: "次の図形の並びで「？」に入るものはどれでしょう？\n\n▲ ■ ●\n■ ● ▲\n● ▲ ■\n▲ ■ ●\n？",
+    sub: "各行で図形の順番がどのように変化しているか考えてください。",
+    options: ["▲ ■ ●", "■ ● ▲", "● ▲ ■", "● ■ ▲"],
+    answer: 1,
+    explanation: "3種類の図形が1つずつ左へ移動する循環パターンです。次は「■ ● ▲」です。"
+  },
+  {
+    category: "図形推理",
+    question: "次の矢印の並びで「？」に入るものはどれでしょう？\n\n↑ → ↘ ↓ ↙ ？",
+    sub: "矢印が一定の角度で回転しています。",
+    options: ["←", "↖", "↑", "↗"],
+    answer: 0,
+    explanation: "矢印は45度ずつ時計回りに回転しています。次は左向きの「←」です。"
+  },
+  {
+    category: "図形推理",
+    question: "次の並びで「？」に入るものはどれでしょう？\n\n○\n○□\n○□□\n○□□□\n？",
+    sub: "図形の種類と個数に注目してください。",
+    options: ["○□□", "○□□□□", "□□○", "○○□□"],
+    answer: 1,
+    explanation: "丸が1個、四角が1個ずつ増えていきます。次は丸1個と四角4個です。"
+  },
+  {
+    category: "図形推理",
+    question: "次の組み合わせの規則に従うと、「？」に入るものはどれでしょう？\n\n○△ → △□ → □◇ → ◇○ → ？",
+    sub: "2つの図形がどのように移動しているか考えてください。",
+    options: ["○△", "△◇", "○□", "◇△"],
+    answer: 0,
+    explanation: "2つの図形の組み合わせが、4種類の図形を順番に循環しています。最初の「○△」に戻ります。"
+  },
+  {
+    category: "図形推理",
+    question: "次の変化を考えてください。\n\n1つの正方形の頂点をすべて数えると4個。\n2つの正方形を辺で接するように横に並べると6個。\n3つを同じように並べると何個でしょう？",
+    sub: "正方形を横につなげたとき、共有する頂点に注目してください。",
+    options: ["8個", "9個", "10個", "12個"],
+    answer: 0,
+    explanation: "横に並べるたびに共有する頂点が重なるため、頂点は2個ずつ増えます。3個なら8個です。"
+  },
+  {
+    category: "図形推理",
+    question: "次の矢印の並びで「？」に入るものはどれでしょう？\n\n← → ← → ← ？",
+    sub: "矢印の向きの変化を考えてください。",
+    options: ["←", "→", "↑", "↓"],
+    answer: 1,
+    explanation: "左向きと右向きが交互に繰り返されています。次は右向きです。"
+  },
+
+  // 論理推理 13～18
+  {
+    category: "論理推理",
+    question: "次の条件がすべて正しいとします。\n\n・すべてのAはBである。\n・すべてのBはCである。\n\n必ず正しいといえるものはどれでしょう？",
+    sub: "条件から必然的に導ける結論を選んでください。",
+    options: ["すべてのCはAである", "すべてのAはCである", "すべてのCはBである", "AとCには共通点がない"],
+    answer: 1,
+    explanation: "Aは必ずBに含まれ、Bは必ずCに含まれるため、Aは必ずCに含まれます。"
+  },
+  {
+    category: "論理推理",
+    question: "次の条件が正しいとします。\n\n・一部の画家は教師である。\n・すべての教師は読書家である。\n\n必ず正しいといえるものはどれでしょう？",
+    sub: "「一部」と「すべて」の違いに注意してください。",
+    options: ["すべての画家は読書家である", "読書家はすべて画家である", "一部の画家は読書家である", "画家は誰も読書家ではない"],
+    answer: 2,
+    explanation: "教師である画家が少なくとも一部存在し、すべての教師は読書家なので、その画家たちは読書家でもあります。"
+  },
+  {
+    category: "論理推理",
+    question: "次の条件が正しいとします。\n\n・猫は鳥ではない。\n・すべてのスズメは鳥である。\n\n必ず正しいといえるものはどれでしょう？",
+    sub: "スズメと猫の関係を考えてください。",
+    options: ["すべての猫はスズメである", "スズメは猫ではない", "すべての鳥はスズメである", "一部の猫は鳥である"],
+    answer: 1,
+    explanation: "スズメはすべて鳥であり、猫は鳥ではありません。したがってスズメは猫ではありません。"
+  },
+  {
+    category: "論理推理",
+    question: "次の条件が正しいとします。\n\n・PならばQである。\n・Qは偽である。\n\n必ず正しいといえるものはどれでしょう？",
+    sub: "条件文の論理的な関係を考えてください。",
+    options: ["Pは真である", "Pは偽である", "Qは真である", "PとQは必ず同じ値になる"],
+    answer: 1,
+    explanation: "Pが真ならQも真になるはずです。しかしQは偽なので、Pも偽でなければなりません。"
+  },
+  {
+    category: "論理推理",
+    question: "4人が一列に並んでいます。\n\n・AはBより前にいる。\n・CはBより後ろにいる。\n・DはAより前にいる。\n\n必ず最初にいる人物は誰でしょう？",
+    sub: "条件をすべて満たす順番を考えてください。",
+    options: ["A", "B", "C", "D"],
+    answer: 3,
+    explanation: "DはAより前、AはBより前、BはCより前です。順番はD→A→B→Cとなります。"
+  },
+  {
+    category: "論理推理",
+    question: "赤と青の箱があります。\n\n・赤か青のどちらか一方だけに宝石が入っている。\n・赤の箱には宝石が入っていない。\n\n必ず正しいものはどれでしょう？",
+    sub: "最初の条件も忘れずに考えてください。",
+    options: ["両方に宝石が入っている", "どちらにも宝石が入っていない", "青の箱に宝石が入っている", "赤の箱に宝石が入っている"],
+    answer: 2,
+    explanation: "宝石は必ずどちらか一方に入っています。赤には入っていないため、青に入っています。"
+  },
+
+  // 言語推理 19～24
+  {
+    category: "言語推理",
+    question: "次の言葉の関係と同じ関係になる組み合わせはどれでしょう？\n\n温度計 ： 温度\n\n気圧計 ： ？",
+    sub: "道具と、その道具が測定するものの関係です。",
+    options: ["湿度", "気圧", "速度", "距離"],
+    answer: 1,
+    explanation: "温度計が温度を測定するように、気圧計は気圧を測定します。"
+  },
+  {
+    category: "言語推理",
+    question: "次の言葉の関係と同じ関係になる組み合わせはどれでしょう？\n\n種 ： 木\n\n卵 ： ？",
+    sub: "成長・発生の関係に注目してください。",
+    options: ["巣", "鳥", "羽", "殻"],
+    answer: 1,
+    explanation: "種から木が成長するように、卵から鳥が生まれます。"
+  },
+  {
+    category: "言語推理",
+    question: "次の言葉の関係と同じ関係になる組み合わせはどれでしょう？\n\n作家 ： 小説\n\n作曲家 ： ？",
+    sub: "人物と、その人物が創作するものの関係です。",
+    options: ["楽器", "演奏", "交響曲", "劇場"],
+    answer: 2,
+    explanation: "作家が小説を創作するように、作曲家は交響曲などの楽曲を創作します。"
+  },
+  {
+    category: "言語推理",
+    question: "「寛大」と反対の意味を持つ言葉はどれでしょう？",
+    sub: "意味が反対になる言葉を選んでください。",
+    options: ["温厚", "冷静", "厳格", "狭量"],
+    answer: 3,
+    explanation: "寛大は心が広く人を受け入れることです。狭量は心が狭いことを意味します。"
+  },
+  {
+    category: "言語推理",
+    question: "次の言葉の関係と同じ関係になる組み合わせはどれでしょう？\n\n島 ： 海\n\nオアシス ： ？",
+    sub: "地形と、その地形を取り囲む環境の関係です。",
+    options: ["川", "森", "砂漠", "山"],
+    answer: 2,
+    explanation: "島が海に囲まれているように、オアシスは砂漠の中に存在します。"
+  },
+  {
+    category: "言語推理",
+    question: "次の言葉の関係と同じ関係になる組み合わせはどれでしょう？\n\n指 ： 手\n\n足指 ： ？",
+    sub: "部分と、それが属する身体の部位の関係です。",
+    options: ["腕", "足", "膝", "腰"],
+    answer: 1,
+    explanation: "指が手の一部であるように、足指は足の一部です。"
+  },
+
+  // 数量推理 25～30
+  {
+    category: "数量推理",
+    question: "ノートを3冊購入したところ、合計450円でした。\n\n同じノートを5冊購入すると、合計はいくらでしょう？",
+    sub: "すべて同じ価格で販売されているものとします。",
+    options: ["600円", "650円", "700円", "750円"],
+    answer: 3,
+    explanation: "1冊あたり150円です。150×5＝750円となります。"
+  },
+  {
+    category: "数量推理",
+    question: "12人の作業員が、同じ能力で働くと6日で仕事を終えます。\n\n同じ仕事を6人で行うと何日かかるでしょう？",
+    sub: "作業員の能力と作業量は一定とします。",
+    options: ["9日", "10日", "12日", "18日"],
+    answer: 2,
+    explanation: "必要な作業量は12×6＝72人日です。72÷6＝12日となります。"
+  },
+  {
+    category: "数量推理",
+    question: "250の20％はいくつでしょう？",
+    sub: "割合を計算してください。",
+    options: ["40", "45", "50", "55"],
+    answer: 2,
+    explanation: "250×0.2＝50です。"
+  },
+  {
+    category: "数量推理",
+    question: "時速60kmで走る車があります。\n\n同じ速度で1時間30分走った場合、何km進むでしょう？",
+    sub: "速度と時間から距離を求めてください。",
+    options: ["60km", "75km", "90km", "120km"],
+    answer: 2,
+    explanation: "1時間30分は1.5時間です。60×1.5＝90kmとなります。"
+  },
+  {
+    category: "数量推理",
+    question: "AとBの数量の比は2：3です。\n\nAとBの合計が25の場合、Aはいくつでしょう？",
+    sub: "比の合計を考えてください。",
+    options: ["8", "10", "12", "15"],
+    answer: 1,
+    explanation: "比の合計は2＋3＝5です。25÷5＝5なので、Aは5×2＝10です。"
+  },
+  {
+    category: "数量推理",
+    question: "5台の機械が、5分間で5個の商品を作ります。\n\n同じ性能の機械が100台ある場合、100個の商品を作るのに何分かかるでしょう？",
+    sub: "すべての機械は同時に稼働できます。",
+    options: ["1分", "5分", "20分", "100分"],
+    answer: 1,
+    explanation: "機械1台は5分間で1個の商品を作ります。100台なら5分間で100個の商品を作れます。"
+  }
+
+];
+
+const additionalQuestionBank = [
+  {
+    category: "数列推理",
+    difficulty: "easy",
+    question: "次の数列の「？」に入る数字は？\n\n5 → 10 → 20 → 40 → ？",
+    sub: "前の数字がどのように変化しているか考えてください。",
+    options: ["60", "70", "80", "90"],
+    answer: 2,
+    explanation: "直前の数字を2倍しています。40×2＝80です。"
+  },
+  {
+    category: "数列推理",
+    difficulty: "easy",
+    question: "次の数列の「？」に入る数字は？\n\n2 → 5 → 10 → 17 → 26 → ？",
+    sub: "隣り合う数字の差に注目してください。",
+    options: ["35", "36", "37", "38"],
+    answer: 2,
+    explanation: "差は3、5、7、9と2ずつ増えます。次は11なので、26＋11＝37です。"
+  },
+  {
+    category: "数列推理",
+    difficulty: "medium",
+    question: "次の数列の「？」に入る数字は？\n\n1 → 4 → 10 → 19 → 31 → ？",
+    sub: "増加する幅の規則を考えてください。",
+    options: ["43", "45", "46", "48"],
+    answer: 2,
+    explanation: "差は3、6、9、12と3ずつ増えます。次は15なので、31＋15＝46です。"
+  },
+  {
+    category: "数列推理",
+    difficulty: "medium",
+    question: "次の数列の「？」に入る数字は？\n\n7 → 10 → 16 → 28 → 52 → ？",
+    sub: "差がどのように変化しているか確認してください。",
+    options: ["88", "96", "100", "104"],
+    answer: 2,
+    explanation: "差は3、6、12、24と2倍になっています。次の差は48なので、52＋48＝100です。"
+  },
+  {
+    category: "数列推理",
+    difficulty: "hard",
+    question: "次の数列の「？」に入る数字は？\n\n2 → 3 → 5 → 9 → 17 → ？",
+    sub: "数字そのものではなく、増加量の規則を考えてください。",
+    options: ["25", "31", "33", "35"],
+    answer: 2,
+    explanation: "差は1、2、4、8と2倍になっています。次は16なので、17＋16＝33です。"
+  },
+  {
+    category: "数列推理",
+    difficulty: "hard",
+    question: "次の数列の「？」に入る数字は？\n\n1 → 2 → 6 → 24 → 120 → ？",
+    sub: "各項が直前の項の何倍になっているか考えてください。",
+    options: ["480", "600", "720", "840"],
+    answer: 2,
+    explanation: "2、3、4、5と順に掛けています。次は6を掛けるため、120×6＝720です。"
+  },
+  {
+    category: "図形推理",
+    difficulty: "easy",
+    question: "次の図形の並びで「？」に入るものは？\n\n▲ ■ ● ▲ ■ ？",
+    sub: "3種類の図形が繰り返されています。",
+    options: ["▲", "■", "●", "◆"],
+    answer: 2,
+    explanation: "▲、■、●の順番が繰り返されています。次は●です。"
+  },
+  {
+    category: "図形推理",
+    difficulty: "easy",
+    question: "次の矢印の並びで「？」に入るものは？\n\n↑ ↑ → → ↓ ↓ ？",
+    sub: "同じ向きが2回ずつ現れています。",
+    options: ["←", "↑", "→", "↗"],
+    answer: 0,
+    explanation: "上、右、下、左の順に、同じ向きが2回ずつ現れます。次は左向きです。"
+  },
+  {
+    category: "図形推理",
+    difficulty: "medium",
+    question: "次の図形の個数の並びで「？」に入るものは？\n\n●　●●●　●●●●●　？",
+    sub: "各段階で増える個数に注目してください。",
+    options: ["●●●●●●", "●●●●●●●", "●●●●●●●●", "●●●●●●●●●"],
+    answer: 1,
+    explanation: "個数は1、3、5と2個ずつ増えています。次は7個です。"
+  },
+  {
+    category: "図形推理",
+    difficulty: "medium",
+    question: "次の矢印の並びで「？」に入るものは？\n\n↑ ↗ → ↘ ↓ ？",
+    sub: "矢印は一定の角度ずつ回転しています。",
+    options: ["↙", "←", "↖", "↑"],
+    answer: 0,
+    explanation: "矢印は45度ずつ時計回りに回転しています。下の次は左下の↙です。"
+  },
+  {
+    category: "図形推理",
+    difficulty: "hard",
+    question: "次の表で「？」に入る図形は？\n\n○　△　□\n△　□　○\n□　○　？",
+    sub: "各行で図形の順番が循環しています。",
+    options: ["○", "△", "□", "◇"],
+    answer: 1,
+    explanation: "各行は左へ1つずつ循環しています。3行目は□、○、△となるため、答えは△です。"
+  },
+  {
+    category: "図形推理",
+    difficulty: "hard",
+    question: "多角形の辺の数が次のように増えています。\n\n3 → 4 → 6 → 9 → 13 → ？",
+    sub: "増加する辺の数に注目してください。",
+    options: ["17", "18", "19", "20"],
+    answer: 1,
+    explanation: "増加量は1、2、3、4と1ずつ増えています。次は5を加え、13＋5＝18です。"
+  },
+  {
+    category: "論理推理",
+    difficulty: "easy",
+    question: "次の条件が正しいとします。\n\n・すべてのバラは花である。\n・この植物はバラである。\n\n必ず正しいものはどれでしょう？",
+    sub: "条件から直接導ける結論を選んでください。",
+    options: ["この植物は花である", "すべての花はバラである", "この植物は木である", "バラは花ではない"],
+    answer: 0,
+    explanation: "この植物はバラであり、すべてのバラは花なので、この植物は花です。"
+  },
+  {
+    category: "論理推理",
+    difficulty: "easy",
+    question: "次の条件が正しいとします。\n\n・目覚まし時計が鳴れば、太郎は起きる。\n・目覚まし時計が鳴った。\n\n必ず正しいものはどれでしょう？",
+    sub: "条件文をそのまま当てはめてください。",
+    options: ["太郎は寝続ける", "太郎は起きる", "時計は壊れている", "太郎は外出する"],
+    answer: 1,
+    explanation: "目覚まし時計が鳴れば太郎は起きるという条件で、実際に鳴ったため、太郎は起きます。"
+  },
+  {
+    category: "論理推理",
+    difficulty: "medium",
+    question: "次の条件が正しいとします。\n\n・PならばQである。\n・QならばRである。\n・Rではない。\n\n必ず正しいものはどれでしょう？",
+    sub: "条件を逆向きにたどれるか考えてください。",
+    options: ["Pである", "Qである", "Pではない", "Qかどうかは不明"],
+    answer: 2,
+    explanation: "PならQ、QならRです。RではないためQではなく、したがってPでもありません。"
+  },
+  {
+    category: "論理推理",
+    difficulty: "medium",
+    question: "XとYのうち、正しいものは必ず一方だけです。\n\nXが正しくないと分かりました。\n\n必ず正しいものはどれでしょう？",
+    sub: "「一方だけ」という条件を使ってください。",
+    options: ["XもYも正しい", "XもYも正しくない", "Yは正しい", "Yも正しくない"],
+    answer: 2,
+    explanation: "XとYのうち一方だけが正しいうえ、Xが正しくないため、Yが正しいことになります。"
+  },
+  {
+    category: "論理推理",
+    difficulty: "hard",
+    question: "A、B、C、D、Eの5人が一列に並びます。\n\n・AはCより前。\n・BはAより前。\n・DはCより後。\n・EはBより前。\n\n必ず最初にいる人物は誰でしょう？",
+    sub: "前後関係を一本の順序に整理してください。",
+    options: ["A", "B", "D", "E"],
+    answer: 3,
+    explanation: "EはBより前、BはAより前、AはCより前です。したがってEは必ず最初です。"
+  },
+  {
+    category: "論理推理",
+    difficulty: "hard",
+    question: "3つの箱A・B・Cのうち、宝石は1つの箱だけに入っています。\n\n・Aの箱には入っていない。\n・Bの箱にも入っていない。\n\n必ず正しいものはどれでしょう？",
+    sub: "宝石が必ず1つだけ存在する条件を忘れないでください。",
+    options: ["Aに入っている", "Bに入っている", "Cに入っている", "どの箱にも入っていない"],
+    answer: 2,
+    explanation: "宝石は1つだけ存在し、AにもBにもないため、Cに入っています。"
+  },
+  {
+    category: "言語推理",
+    difficulty: "easy",
+    question: "「迅速」と最も近い意味を持つ言葉はどれでしょう？",
+    sub: "言葉の意味に注目してください。",
+    options: ["丁寧", "素早い", "慎重", "正確"],
+    answer: 1,
+    explanation: "迅速は物事の進み方や動作が非常に速いことです。"
+  },
+  {
+    category: "言語推理",
+    difficulty: "easy",
+    question: "次の言葉の関係と同じ組み合わせはどれでしょう？\n\n医師 ： 病院\n\n教師 ： ？",
+    sub: "職業と、主に働く場所の関係です。",
+    options: ["図書館", "学校", "工場", "裁判所"],
+    answer: 1,
+    explanation: "医師が病院で働くように、教師は学校で働きます。"
+  },
+  {
+    category: "言語推理",
+    difficulty: "medium",
+    question: "「暫定」と反対の意味に最も近い言葉はどれでしょう？",
+    sub: "一時的に定めた状態と対になる言葉を考えてください。",
+    options: ["仮設", "臨時", "確定", "暫時"],
+    answer: 2,
+    explanation: "暫定は仮に定めることです。反対に近いのは確定です。"
+  },
+  {
+    category: "言語推理",
+    difficulty: "medium",
+    question: "次の言葉の関係と同じ組み合わせはどれでしょう？\n\n原因 ： 結果\n\n努力 ： ？",
+    sub: "前のものが後のものにつながる関係です。",
+    options: ["休息", "成果", "計画", "道具"],
+    answer: 1,
+    explanation: "原因が結果につながるように、努力は成果につながります。"
+  },
+  {
+    category: "言語推理",
+    difficulty: "hard",
+    question: "次のうち、他の3つと関係の種類が異なるものはどれでしょう？",
+    sub: "言葉同士の意味上の関係を比較してください。",
+    options: ["喜び：悲しみ", "勝利：敗北", "増加：減少", "原因：結果"],
+    answer: 3,
+    explanation: "前の3組は反対語の関係です。原因と結果は反対語ではなく、因果関係です。"
+  },
+  {
+    category: "言語推理",
+    difficulty: "hard",
+    question: "次のことわざの意味として最も適切なものはどれでしょう？\n\n「灯台下暗し」",
+    sub: "比喩として何を表しているか考えてください。",
+    options: ["遠くのことほど分かりやすい", "身近なことはかえって気づきにくい", "準備をすれば失敗しない", "小さな努力が大きな成果になる"],
+    answer: 1,
+    explanation: "身近にあるものや、自分の近くの事情ほど、かえって気づきにくいことを表します。"
+  },
+  {
+    category: "数量推理",
+    difficulty: "easy",
+    question: "4人の作業員が同じ速さで働くと、仕事を8日で終えます。\n\n同じ仕事を8人で行うと何日かかるでしょう？",
+    sub: "作業員の人数と日数は反比例します。",
+    options: ["2日", "4日", "6日", "8日"],
+    answer: 1,
+    explanation: "必要な作業量は4×8＝32人日です。32÷8＝4日です。"
+  },
+  {
+    category: "数量推理",
+    difficulty: "easy",
+    question: "ある商品を80円から25％値引きしました。\n\n値引き後の価格はいくらでしょう？",
+    sub: "元の価格から値引き額を引いてください。",
+    options: ["50円", "55円", "60円", "65円"],
+    answer: 2,
+    explanation: "80円の25％は20円です。80－20＝60円です。"
+  },
+  {
+    category: "数量推理",
+    difficulty: "medium",
+    question: "あるクラスの男子と女子の比は3：5です。\n\n合計32人のとき、女子は何人でしょう？",
+    sub: "比の合計を使って計算してください。",
+    options: ["12人", "16人", "20人", "24人"],
+    answer: 2,
+    explanation: "比の合計は8です。32÷8＝4人が比の1つ分なので、女子は4×5＝20人です。"
+  },
+  {
+    category: "数量推理",
+    difficulty: "medium",
+    question: "5つの数の平均は18です。\n\nそのうち4つの数が12、16、20、22のとき、残り1つはいくつでしょう？",
+    sub: "平均から合計を求めてください。",
+    options: ["18", "20", "22", "24"],
+    answer: 1,
+    explanation: "5つの合計は18×5＝90です。既知の4つの合計は70なので、残りは20です。"
+  },
+  {
+    category: "数量推理",
+    difficulty: "hard",
+    question: "Aの水槽は毎分6リットル、Bの水槽は毎分4リットルの割合で水が入ります。\n\n空の水槽に両方から同時に水を入れると、50リットルになるまで何分かかるでしょう？",
+    sub: "2つの流量を合計してください。",
+    options: ["4分", "5分", "6分", "8分"],
+    answer: 1,
+    explanation: "毎分6＋4＝10リットル入ります。50÷10＝5分です。"
+  },
+  {
+    category: "数量推理",
+    difficulty: "hard",
+    question: "赤玉3個、青玉2個が入った袋から、戻さずに2個を続けて取り出します。\n\n2個とも赤玉である確率はどれでしょう？",
+    sub: "1回目と2回目の確率を掛け合わせます。",
+    options: ["1/5", "3/10", "2/5", "1/2"],
+    answer: 1,
+    explanation: "1回目に赤を引く確率は3/5、次も赤の確率は2/4です。3/5×2/4＝3/10です。"
+  }
+];
+
+
+
+/* ========================================
+   ゲームの基本設定
+======================================== */
+
+const MODE_SETTINGS = {
+  30: { questionCount: 30, timeLimit: 30 * 60 },
+  60: { questionCount: 60, timeLimit: 60 * 60 }
+};
+const DIFFICULTY_LABELS = {
+  easy: "易しい ★☆☆",
+  medium: "普通 ★★☆",
+  hard: "難しい ★★★"
+};
+const DIFFICULTY_POINTS = { easy: 1, medium: 2, hard: 3 };
+
+let selectedMode = 30;
+let TOTAL_TIME = MODE_SETTINGS[selectedMode].timeLimit;
+let TOTAL_QUESTIONS = MODE_SETTINGS[selectedMode].questionCount;
+let questions = [];
+let currentQuestion = 0;
+let answers = [];
+let memoUsage = [];
+let selectedAnswer = null;
+let remainingTime = TOTAL_TIME;
+let timerInterval = null;
+let testStarted = false;
+let lastResult = null;
+
+const categories = ["数列推理", "図形推理", "論理推理", "言語推理", "数量推理"];
+
+/* ========================================
+   ランダム処理
+======================================== */
+
+// 配列の要素をランダムな順番に並べ替える
+function shuffleArray(array) {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const randomIndex = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[i]];
+  }
+  return shuffled;
+}
+
+// 既存30問に難易度を割り当て、新規問題と統合する
+function getAllQuestions() {
+  const categoryCounts = {};
+  const baseQuestions = questionBank.map(question => {
+    const index = categoryCounts[question.category] || 0;
+    categoryCounts[question.category] = index + 1;
+    const difficulty = index < 2 ? "easy" : index < 4 ? "medium" : "hard";
+    return { ...question, difficulty };
+  });
+  return [...baseQuestions, ...additionalQuestionBank];
+}
+
+// 30問版は各分野・各難易度から2問ずつ、60問版は全問を出題
+function createRandomQuestions() {
+  const allQuestions = getAllQuestions();
+  let selectedQuestions = [];
+
+  if (selectedMode === 60) {
+    selectedQuestions = allQuestions;
+  } else {
+    categories.forEach(category => {
+      ["easy", "medium", "hard"].forEach(difficulty => {
+        const pool = allQuestions.filter(question =>
+          question.category === category && question.difficulty === difficulty
+        );
+        selectedQuestions.push(...shuffleArray(pool).slice(0, 2));
+      });
+    });
+  }
+
+  return shuffleArray(selectedQuestions).map(question => {
+    const optionData = question.options.map((option, index) => ({
+      text: option,
+      isCorrect: index === question.answer
+    }));
+    const shuffledOptions = shuffleArray(optionData);
+    const correctIndex = shuffledOptions.findIndex(option => option.isCorrect);
+
+    return {
+      ...question,
+      options: shuffledOptions.map(option => option.text),
+      answer: correctIndex
+    };
+  });
+}
+
+// テスト開始前にモードを選択する
+function selectMode(mode) {
+  if (testStarted || !MODE_SETTINGS[mode]) return;
+  selectedMode = mode;
+  TOTAL_TIME = MODE_SETTINGS[mode].timeLimit;
+  TOTAL_QUESTIONS = MODE_SETTINGS[mode].questionCount;
+
+  document.getElementById("mode30").classList.toggle("selected", mode === 30);
+  document.getElementById("mode60").classList.toggle("selected", mode === 60);
+  document.getElementById("modeQuestionCount").textContent = mode;
+  document.getElementById("modeTimeLimit").textContent = mode + "分";
+}
+
+/* ========================================
+   画面切り替え
+======================================== */
+
+function showScreen(screenId) {
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("testScreen").classList.add("hidden");
+  document.getElementById("resultScreen").classList.add("hidden");
+
+  document.getElementById(screenId).classList.remove("hidden");
+
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+/* ========================================
+   テスト開始
+======================================== */
+
+function startTest() {
+  if (testStarted) return;
+
+  testStarted = true;
+
+  currentQuestion = 0;
+  answers = [];
+  memoUsage = [];
+  remainingTime = TOTAL_TIME;
+
+  // テスト開始時に問題と選択肢をランダム化
+  questions = createRandomQuestions();
+
+  showScreen("testScreen");
+  renderQuestion();
+  updateTimer();
+
+  timerInterval = setInterval(() => {
+    remainingTime--;
+    updateTimer();
+
+    if (remainingTime <= 0) {
+      clearInterval(timerInterval);
+      finishTest(true);
+    }
+  }, 1000);
+}
+
+/* ========================================
+   タイマー
+======================================== */
+
+function updateTimer() {
+  const minutes = Math.floor(remainingTime / 60);
+  const seconds = remainingTime % 60;
+
+  const timer = document.getElementById("timer");
+
+  timer.textContent =
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds).padStart(2, "0");
+
+  timer.classList.toggle("warning", remainingTime <= 300);
+}
+
+/* ========================================
+   メモ使用状況の記録
+======================================== */
+
+function recordMemoUsage() {
+  const memoText = document.getElementById("memoInput").value;
+
+  // 空白だけの入力は使用していないと判定
+  memoUsage[currentQuestion] = memoText.trim().length > 0;
+}
+
+/* ========================================
+   問題表示
+======================================== */
+
+function renderQuestion() {
+  const question = questions[currentQuestion];
+
+  selectedAnswer = null;
+
+  document.getElementById("questionNumber").textContent =
+    `QUESTION ${String(currentQuestion + 1).padStart(2, "0")} / ${TOTAL_QUESTIONS}`;
+
+  document.getElementById("categoryTag").textContent = question.category;
+  const difficultyTag = document.getElementById("difficultyTag");
+  difficultyTag.textContent = DIFFICULTY_LABELS[question.difficulty];
+  difficultyTag.className = "difficulty-tag difficulty-" + question.difficulty;
+  document.getElementById("questionText").textContent = question.question;
+  document.getElementById("questionSub").textContent = question.sub;
+
+  document.getElementById("progressBar").style.width =
+    (currentQuestion / TOTAL_QUESTIONS * 100) + "%";
+
+  // 選択肢を表示
+  const optionsContainer = document.getElementById("options");
+  optionsContainer.innerHTML = "";
+
+  const letters = ["A", "B", "C", "D"];
+
+  question.options.forEach((option, index) => {
+    const button = document.createElement("button");
+
+    button.className = "option";
+    button.type = "button";
+
+    button.innerHTML = `
+      <span class="option-letter">${letters[index]}</span>
+      <span class="option-text"></span>
+    `;
+
+    button.querySelector(".option-text").textContent = option;
+
+    button.addEventListener("click", () => {
+      selectAnswer(index);
+    });
+
+    optionsContainer.appendChild(button);
+  });
+
+  // メモ欄をリセット
+  document.getElementById("memoInput").value = "";
+
+  // 次へボタンを初期化
+  const nextButton = document.getElementById("nextButton");
+
+  nextButton.disabled = true;
+
+  nextButton.textContent =
+    currentQuestion === TOTAL_QUESTIONS - 1
+      ? "結果を見る"
+      : "次の問題へ";
+}
+
+/* ========================================
+   回答選択
+======================================== */
+
+function selectAnswer(index) {
+  selectedAnswer = index;
+
+  const options = document.querySelectorAll(".option");
+
+  options.forEach((option, optionIndex) => {
+    option.classList.toggle("selected", optionIndex === index);
+  });
+
+  document.getElementById("nextButton").disabled = false;
+}
+
+/* ========================================
+   次の問題
+======================================== */
+
+function nextQuestion() {
+  if (selectedAnswer === null) return;
+
+  // 回答とメモ使用状況を記録
+  answers[currentQuestion] = selectedAnswer;
+  recordMemoUsage();
+
+  if (currentQuestion < TOTAL_QUESTIONS - 1) {
+    currentQuestion++;
+    renderQuestion();
+  } else {
+    finishTest(false);
+  }
+}
+
+/* ========================================
+   テスト終了
+======================================== */
+
+function finishTest(timeUp) {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  // 制限時間終了時、現在の問題のメモも記録
+  if (timeUp && currentQuestion < TOTAL_QUESTIONS) {
+    recordMemoUsage();
+  }
+
+  // 未回答の問題は不正解として扱う
+  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+    if (answers[i] === undefined) {
+      answers[i] = null;
+    }
+
+    if (memoUsage[i] === undefined) {
+      memoUsage[i] = false;
+    }
+  }
+
+  calculateResults(timeUp);
+  showScreen("resultScreen");
+}
+
+/* ========================================
+   結果計算
+======================================== */
+
+function calculateResults(timeUp) {
+  let correctCount = 0;
+  let memoCount = 0;
+  let earnedPoints = 0;
+  let maximumPoints = 0;
+  const categoryStats = {};
+
+  categories.forEach(category => {
+    categoryStats[category] = { correct: 0, total: 0 };
+  });
+
+  questions.forEach((question, index) => {
+    const isCorrect = answers[index] === question.answer;
+    const points = DIFFICULTY_POINTS[question.difficulty];
+    maximumPoints += points;
+    categoryStats[question.category].total++;
+
+    if (isCorrect) {
+      correctCount++;
+      earnedPoints += points;
+      categoryStats[question.category].correct++;
+    }
+    if (memoUsage[index]) memoCount++;
+  });
+
+  // 難易度別配点（易しい1点・普通2点・難しい3点）を基準に参考スコアへ換算
+  // この値は標準化されたIQ値ではなく、モード間の比較を意図した独自の参考値
+  const weightedPercentage = maximumPoints > 0
+    ? earnedPoints / maximumPoints * 100
+    : 0;
+  const referenceScore = Math.round(70 + weightedPercentage * 0.6);
+  const percentage = Math.round(correctCount / TOTAL_QUESTIONS * 100);
+  const evaluation = getEvaluation(percentage);
+
+  document.getElementById("scoreNumber").textContent = referenceScore;
+
+  const usedTime = TOTAL_TIME - remainingTime;
+  const minutes = Math.floor(usedTime / 60);
+  const seconds = usedTime % 60;
+  const timeText = timeUp
+    ? `${selectedMode}分（時間切れ）`
+    : `${minutes}分${seconds}秒`;
+
+  let summary = "";
+  summary += `選択モード：${selectedMode}問<br>`;
+  summary += `正解数：${correctCount} / ${TOTAL_QUESTIONS}問<br>`;
+  summary += `正答率：${percentage}%<br>`;
+  summary += `回答時間：${timeText}<br>`;
+  summary += `難易度加重点：${earnedPoints} / ${maximumPoints}点<br><br>`;
+  summary += evaluation;
+  if (timeUp) summary += "<br>制限時間終了によりテストが終了しました。";
+
+  document.getElementById("resultSummary").innerHTML = summary;
+
+  lastResult = {
+    score: referenceScore,
+    percentage,
+    correctCount,
+    totalQuestions: TOTAL_QUESTIONS,
+    mode: selectedMode,
+    timeText,
+    evaluation,
+    timeUp
+  };
+
+  renderMemoResults(memoCount);
+  renderCategoryResults(categoryStats);
+  renderReview();
+}
+
+// 正答率に基づく結果コメント（人口平均との差を示すものではありません）
+function getEvaluation(percentage) {
+  if (percentage >= 90) return "非常に高い正答率です。幅広い問題に正確に対応できています。";
+  if (percentage >= 70) return "良好な正答率です。多くの問題で適切な推理ができています。";
+  if (percentage >= 50) return "半数以上の問題に正解しています。分野ごとの得意・不得意も確認してみましょう。";
+  return "今回は難しい問題もあったようです。解説を確認して、もう一度挑戦してみましょう。";
+}
+
+/* ========================================
+   メモ使用状況の表示
+======================================== */
+
+function renderMemoResults(memoCount) {
+  const memoUsedLabel = document.getElementById("memoUsedLabel");
+  const memoCountLabel = document.getElementById("memoCountLabel");
+  const memoRateLabel = document.getElementById("memoRateLabel");
+
+  const memoRate = Math.round(
+    memoCount / TOTAL_QUESTIONS * 100
+  );
+
+  memoUsedLabel.textContent =
+    memoCount > 0 ? "使用あり" : "使用なし";
+
+  memoCountLabel.textContent =
+    `${memoCount} / ${TOTAL_QUESTIONS}問`;
+
+  memoRateLabel.textContent =
+    `${memoRate}%`;
+}
+
+/* ========================================
+   分野別成績
+======================================== */
+
+function renderCategoryResults(stats) {
+  const container = document.getElementById("categoryResults");
+
+  container.innerHTML = "";
+
+  categories.forEach(category => {
+    const stat = stats[category];
+
+    const percentage = Math.round(
+      stat.correct / stat.total * 100
+    );
+
+    const result = document.createElement("div");
+
+    result.className = "category-result";
+
+    result.innerHTML = `
+      <div class="category-result-head">
+        <span>${category}</span>
+        <span>${stat.correct} / ${stat.total}問 (${percentage}%)</span>
+      </div>
+      <div class="category-track">
+        <div class="category-fill" style="width:${percentage}%"></div>
+      </div>
+    `;
+
+    container.appendChild(result);
+  });
+}
+
+/* ========================================
+   問題の解説
+======================================== */
+
+function renderReview() {
+  const container = document.getElementById("reviewResults");
+
+  container.innerHTML = "";
+
+  const letters = ["A", "B", "C", "D"];
+
+  questions.forEach((question, index) => {
+    const userAnswer = answers[index];
+    const isCorrect = userAnswer === question.answer;
+
+    const item = document.createElement("div");
+
+    item.className = "review-item";
+
+    const status = userAnswer === null
+      ? "未回答"
+      : isCorrect
+        ? "正解"
+        : "不正解";
+
+    const statusClass = isCorrect ? "correct" : "incorrect";
+
+    item.innerHTML = `
+      <div class="review-head">
+        <span>${String(index + 1).padStart(2, "0")} / ${question.category} / ${DIFFICULTY_LABELS[question.difficulty]}</span>
+        <span class="${statusClass}">${status}</span>
+      </div>
+      <div class="review-question"></div>
+      <div class="review-detail"></div>
+    `;
+
+    item.querySelector(".review-question").textContent =
+      question.question;
+
+    const detail = item.querySelector(".review-detail");
+
+    const yourAnswer = userAnswer === null
+      ? "未回答"
+      : letters[userAnswer] + "：" + question.options[userAnswer];
+
+    const correctAnswer =
+      letters[question.answer] + "：" +
+      question.options[question.answer];
+
+    detail.textContent =
+      `あなたの回答：${yourAnswer}\n` +
+      `正解：${correctAnswer}\n` +
+      `解説：${question.explanation}`;
+
+    detail.style.whiteSpace = "pre-line";
+
+    container.appendChild(item);
+  });
+}
+
+/* ========================================
+   X投稿・投稿文コピー
+======================================== */
+
+function createShareText() {
+  if (!lastResult) return "";
+
+  let shareEvaluation = "今回のテスト結果をチェック！";
+  if (lastResult.percentage >= 90) shareEvaluation = "非常に高い正答率！";
+  else if (lastResult.percentage >= 70) shareEvaluation = "良好な正答率！";
+  else if (lastResult.percentage >= 50) shareEvaluation = "まずまずの正答率！";
+  else shareEvaluation = "次回の挑戦にも期待！";
+
+  const gameUrl = location.href;
+  return `IQテストで${lastResult.score}を出しました！
+IQ評価：${shareEvaluation}
+選択モード：${lastResult.mode}問
+解答時間：${lastResult.timeText}
+
+あなたのIQはいくつ？
+※ 表示される数値は参考スコアであり、正式な知能指数を示すものではありません。
+${gameUrl}`;
+}
+
+function shareToX() {
+  const shareText = createShareText();
+  if (!shareText) return;
+  const shareUrl = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
+  window.open(shareUrl, "_blank", "noopener,noreferrer");
+}
+
+async function copyShareText() {
+  const shareText = createShareText();
+  if (!shareText) return;
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(shareText);
+    } else {
+      const temporaryInput = document.createElement("textarea");
+      temporaryInput.value = shareText;
+      temporaryInput.style.position = "fixed";
+      temporaryInput.style.opacity = "0";
+      document.body.appendChild(temporaryInput);
+      temporaryInput.select();
+      document.execCommand("copy");
+      temporaryInput.remove();
+    }
+    alert("投稿文をコピーしました！");
+  } catch (error) {
+    alert("コピーできませんでした。ブラウザの権限を確認してください。");
+  }
+}
+
+/* ========================================
+   初期化
+======================================== */
+
+// 問題数・分野・難易度の整合性チェック
+const allQuestionsForCheck = getAllQuestions();
+console.assert(questionBank.length === 30, "既存問題が30問ではありません。");
+console.assert(additionalQuestionBank.length === 30, "追加問題が30問ではありません。");
+console.assert(allQuestionsForCheck.length === 60, "合計問題数が60問ではありません。");
+
+categories.forEach(category => {
+  const categoryQuestions = allQuestionsForCheck.filter(question => question.category === category);
+  console.assert(categoryQuestions.length === 12, `${category}の問題数が12問ではありません。`);
+  ["easy", "medium", "hard"].forEach(difficulty => {
+    const count = categoryQuestions.filter(question => question.difficulty === difficulty).length;
+    console.assert(count === 4, `${category}の${difficulty}問題が4問ではありません。`);
+  });
+});
+
+</script>
+</body>
+</html>
