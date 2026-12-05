@@ -2,7 +2,7 @@
 (() => {
   // ホームボタンを生成
   const homeButton = document.createElement("a");
-  homeButton.href = "../index.html";
+  homeButton.href = "../../index.html";
   homeButton.className = "common-home-button";
   homeButton.setAttribute("aria-label", "ホームに戻る");
   homeButton.title = "ホームに戻る";
