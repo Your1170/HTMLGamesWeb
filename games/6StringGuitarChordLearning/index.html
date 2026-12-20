@@ -1,0 +1,1882 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10131c">
+<title>6弦ギター コード学習</title>
+
+
+<style>
+
+/* 基本設定 */
+:root { color-scheme: dark; --bg: #10131c; --panel: #191f2b; --panel2: #222b3a; --text: #eef2f8; --muted: #aab4c3; --line: #3a4658; --accent: #79c8ff; --accent2: #b5e5ff; --good: #72d6a0; --bad: #ff8585; --shadow: 0 12px 32px rgba(0,0,0,.22); }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+.app { max-width: 1180px; margin: 0 auto; padding: 18px; min-width: 0; }
+main, section, .stack, .panel { min-width: 0; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+h1 { margin: 0; font-size: clamp(21px, 4vw, 30px); letter-spacing: .02em; }
+.subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 共通パーツ */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; overscroll-behavior-x: contain; }
+.tab, .btn { border: 1px solid var(--line); border-radius: 9px; padding: 9px 14px; background: var(--panel2); color: var(--text); flex-shrink: 0; }
+.tab.active, .btn.primary { background: var(--accent); color: #081522; border-color: var(--accent); font-weight: 700; }
+.btn.subtle { background: transparent; }
+.btn.danger { border-color: #8a4148; color: #ffb0b0; }
+.btn.small { padding: 6px 10px; font-size: 13px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.stack { display: grid; gap: 12px; align-content: start; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; min-width: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; min-width: 0; }
+label { color: var(--muted); font-size: 13px; display: grid; gap: 6px; min-width: 0; }
+select, input[type="number"], input[type="text"] { width: 100%; min-height: 39px; color: var(--text); background: #0f1520; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.section-title { font-size: 17px; margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.small-text { font-size: 12px; color: var(--muted); }
+.hidden { display: none !important; }
+.pill { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: #2b394b; color: var(--accent2); font-size: 12px; }
+.stat { background: var(--panel2); border-radius: 10px; padding: 12px; min-width: 0; }
+.stat strong { display: block; font-size: 22px; margin-top: 3px; }
+
+/* ゲームレイアウト */
+.game-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); gap: 14px; align-items: start; min-width: 0; }
+.game-main { min-width: 0; min-height: 0; align-content: start; }
+.game-layout > aside { min-width: 0; min-height: 0; align-content: start; }
+#buildArea { min-width: 0; width: 100%; }
+.question-title { font-size: clamp(24px, 5vw, 36px); font-weight: 800; margin: 5px 0 12px; }
+.answer-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; min-width: 0; }
+.answer-option { min-height: 54px; font-size: 17px; font-weight: 700; min-width: 0; }
+.feedback { padding: 12px; border-radius: 10px; background: var(--panel2); margin-top: 12px; min-width: 0; overflow-wrap: anywhere; }
+.feedback.good { border: 1px solid var(--good); }
+.feedback.bad { border: 1px solid var(--bad); }
+#liveAccuracyPanel { margin-top: 12px; }
+
+/* 指板 */
+.fret-wrap { display: block; position: relative; isolation: isolate; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; background: #121a24; padding: 8px; }
+.fretboard { width: 780px; min-width: 780px; max-width: none; }
+.string-row { position: relative; display: grid; grid-template-columns: 34px repeat(15, minmax(42px,1fr)); align-items: stretch; min-height: 43px; background: linear-gradient(180deg,#273442,#1c2834); }
+.string-row::before { content: ""; position: absolute; left: 34px; right: 0; top: 50%; height: 2px; transform: translateY(-50%); background: #a8b3c1; opacity: .8; pointer-events: none; z-index: 0; }
+.string-label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border: 0; padding: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 13px; }
+.string-label .mute-mark { min-height: 13px; color: var(--bad); font-size: 14px; font-weight: 900; line-height: 13px; }
+.string-label .open-mark { min-height: 13px; color: var(--good); font-size: 14px; font-weight: 900; line-height: 13px; }
+.string-label .mute-mark:empty, .string-label .open-mark:empty { visibility: hidden; }
+button.string-label { cursor: default; }
+button.string-label:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fret-cell { position: relative; z-index: 1; border: 0; border-left: 1px solid #657184; background: transparent; min-width: 0; color: var(--text); overflow: visible; }
+.fret-cell.open-cell { background: rgba(25,37,49,.45); }
+.fret-cell.selected { background: rgba(49,93,123,.55); }
+.fret-cell.selected::before { content: "●"; position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%,-55%); color: #d8f3ff; font-size: 20px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.fret-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fret-numbers { display: grid; grid-template-columns: 34px repeat(15, minmax(42px,1fr)); min-height: 26px; }
+.fret-numbers span { text-align: center; color: var(--muted); font-size: 11px; }
+.string-row:last-child .fret-cell { border-bottom: 0; }
+.fret-controls { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
+.string-state { display: flex; flex-wrap: wrap; gap: 6px; }
+.state-btn { border: 1px solid var(--line); border-radius: 7px; background: var(--panel2); color: var(--text); padding: 6px 10px; font-size: 12px; }
+.state-btn.active { border-color: var(--accent); color: var(--accent2); background: rgba(121,200,255,.1); }
+
+/* 指板上のセーハー */
+.fret-cell .barre-line { position: absolute; z-index: 3; left: 50%; top: -50%; bottom: -50%; width: 5px; transform: translateX(-50%); background: var(--accent); border-radius: 999px; pointer-events: none; }
+.fret-cell .barre-line.barre-line-start { top: 50%; }
+.fret-cell .barre-line.barre-line-end { bottom: 50%; }
+.fret-cell .barre-point { position: absolute; z-index: 5; left: 50%; top: 50%; width: 13px; height: 13px; transform: translate(-50%,-50%); border: 2px solid #071522; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent2), 0 1px 4px rgba(0,0,0,.65); pointer-events: none; }
+.fret-cell .barre-point-pending { width: 15px; height: 15px; background: var(--good); border-color: #10251b; box-shadow: 0 0 0 2px var(--good), 0 1px 5px rgba(0,0,0,.7); }
+.fret-cell.barre-cell { overflow: visible; }
+.fret-cell.barre-pending { background: rgba(114,214,160,.16); outline: 2px solid var(--good); outline-offset: -3px; }
+
+/* セーハー選択中の案内 */
+.barre-hint { color: var(--good); font-weight: 700; }
+
+/* コードダイアグラム */
+.diagram-box { display: block; min-height: 180px; min-width: 0; width: 100%; max-width: 100%; overflow: hidden; }
+.diagram-widget { display: block; width: 100%; min-width: 0; max-width: 100%; }
+
+/* ダイアグラム本体を横スクロール可能にする */
+.diagram-content {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+}
+
+/* ダイアグラム自体は内容に合わせた幅を維持する */
+.diagram {
+  display: grid;
+  gap: 0;
+  position: relative;
+  padding: 8px 10px;
+  width: max-content;
+  min-width: max-content;
+  margin: 0;
+}
+.diagram.vertical { grid-template-columns: 76px repeat(6, 34px); grid-template-rows: 28px 28px repeat(5, 29px); }
+.diagram.horizontal { grid-template-columns: 58px repeat(5, 65px); grid-template-rows: 32px repeat(6, 32px); }
+.diagram .dcell { position: relative; display: grid; place-items: center; border-left: 1px solid #8290a1; border-bottom: 1px solid #8290a1; font-size: 12px; overflow: visible; }
+.diagram.vertical .dcell:nth-child(-n+7) { border-bottom: 2px solid #d3dbe5; }
+.diagram.horizontal .dcell:nth-child(-n+6) { border-bottom: 2px solid #d3dbe5; }
+.diagram .dot { width: 17px; height: 17px; border-radius: 50%; background: var(--accent); color: #071522; display: grid; place-items: center; font-size: 10px; font-weight: 800; z-index: 2; position: relative; }
+.diagram .openmark { color: var(--good); font-weight: 800; }
+.diagram .mutemark { color: var(--bad); font-weight: 800; }
+.diagram .fret-heading, .diagram .string-heading { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.diagram .string-name { color: var(--muted); font-size: 12px; font-weight: 700; }
+.diagram .fret-name { color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.diagram.horizontal .string-heading, .diagram.horizontal .string-name { position: sticky; left: 0; z-index: 2; background: var(--panel2); }
+.diagram.horizontal .string-heading { z-index: 3; }
+
+/* ダイアグラム上のセーハー共通 */
+.diagram .barre-line { position: absolute; z-index: 3; background: var(--accent); border-radius: 999px; pointer-events: none; }
+.diagram .barre-point { position: absolute; z-index: 5; width: 12px; height: 12px; left: 50%; top: 50%; transform: translate(-50%,-50%); border: 2px solid #071522; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent2), 0 1px 4px rgba(0,0,0,.55); pointer-events: none; }
+
+/* 横向き：弦が縦方向に並ぶため、セーハー線は縦向き */
+.diagram.horizontal .dcell .barre-line { left: 50%; top: -50%; bottom: -50%; width: 5px; height: auto; transform: translateX(-50%); }
+.diagram.horizontal .dcell .barre-line.barre-line-start { top: 50%; }
+.diagram.horizontal .dcell .barre-line.barre-line-end { bottom: 50%; }
+
+/* 縦向き：弦が横方向に並ぶため、セーハー線は横向き */
+.diagram.vertical .dcell .barre-line { top: 50%; left: -50%; right: -50%; width: auto; height: 5px; transform: translateY(-50%); }
+.diagram.vertical .dcell .barre-line.barre-line-start { left: 50%; }
+.diagram.vertical .dcell .barre-line.barre-line-end { right: 50%; }
+
+.diagram-legend { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 4px 0 2px; color: var(--muted); font-size: 11px; }
+.diagram-legend span { white-space: nowrap; }
+.diagram-legend .legend-open { color: var(--good); font-weight: 800; }
+.diagram-legend .legend-mute { color: var(--bad); font-weight: 800; }
+.diagram-legend .legend-press { color: var(--accent); font-weight: 900; }
+.diagram-caption { text-align: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+/* カタログ */
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; min-width: 0; }
+.chord-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 8px; min-width: 0; }
+.chord-card { text-align: left; border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 9px; padding: 10px; min-width: 0; overflow-wrap: anywhere; }
+.chord-card strong { display: block; font-size: 18px; }
+.chord-card span { color: var(--muted); font-size: 12px; }
+.voicing-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
+
+/* フォームカード */
+.voicing-card {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--panel2);
+  border-radius: 10px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+/* フォームカード内のダイアグラム専用スクロール */
+.voicing-card .diagram-widget {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.voicing-card .diagram-content {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+}
+
+.voicing-card .diagram {
+  width: max-content;
+  min-width: max-content;
+}
+
+/* コード詳細モーダル */
+.catalog-dialog { width: min(900px, 94vw); max-width: 900px; max-height: 85vh; overflow: hidden; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.catalog-dialog::backdrop { background: rgba(0,0,0,.72); }
+.catalog-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.catalog-dialog-header h2 { margin: 0; font-size: 22px; }
+.catalog-dialog .voicing-card { min-width: 0; }
+
+/* モーダル内は縦方向をスクロールし、横方向はカード内に任せる */
+.catalog-dialog #catalogDialogContent {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(85vh - 100px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+
+/* 結果・テーブル */
+.table-wrap { display: block; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); }
+
+/* ライトテーマ */
+body.light { color-scheme: light; --bg: #f2f5f9; --panel: #ffffff; --panel2: #edf2f7; --text: #172231; --muted: #5e6b7b; --line: #cbd5e1; --accent: #1679b8; --accent2: #145d88; --good: #72d6a0; --bad: #ff8585; --shadow: 0 10px 24px rgba(25,45,70,.08); }
+body.light select, body.light input[type="number"], body.light input[type="text"] { background: #fff; color: var(--text); }
+body.light .fret-wrap { background: #e6edf4; }
+body.light .string-row { background: linear-gradient(180deg,#d8e2eb,#cbd8e4); }
+body.light .fret-cell { color: #172231; }
+body.light .fret-cell.open-cell { background: rgba(237,243,248,.7); }
+body.light .fret-cell.selected { background: #8fc5e5; }
+body.light .fret-cell.selected::before { color: #102b3d; }
+body.light .string-row::before { background: #526579; }
+body.light .fret-cell .barre-point, body.light .diagram .barre-point { border-color: #fff; box-shadow: 0 0 0 1px var(--accent), 0 1px 4px rgba(0,0,0,.25); }
+body.light .fret-cell .barre-point-pending { border-color: #fff; }
+
+/* レスポンシブ */
+@media (max-width: 760px) {
+  .app { padding: 12px; }
+  header { align-items: flex-start; flex-direction: column; }
+  .game-layout { grid-template-columns: minmax(0,1fr); }
+  .game-layout > aside { grid-template-columns: minmax(0,1fr); }
+  .grid2 { grid-template-columns: 1fr; }
+  .grid3 { grid-template-columns: 1fr 1fr; }
+  .panel { padding: 12px; }
+  .fretboard { width: 780px; min-width: 780px; }
+
+  #tab-catalog { width: 100%; min-width: 0; }
+  #tab-catalog > .panel { width: 100%; min-width: 0; }
+  #tab-catalog .filters { grid-template-columns: minmax(0,1fr); }
+  #tab-catalog .filters > label { min-width: 0; }
+  #tab-catalog .chord-list { grid-template-columns: repeat(auto-fit, minmax(min(130px,100%),1fr)); }
+  #tab-catalog .chord-card { min-width: 0; overflow-wrap: anywhere; }
+  #tab-catalog .table-wrap { width: 100%; max-width: 100%; }
+
+  .catalog-dialog {
+    width: 94vw;
+    max-width: 94vw;
+    padding: 12px;
+  }
+
+  .catalog-dialog #catalogDialogContent {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .voicing-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .filters { grid-template-columns: 1fr; }
+  .answer-options { grid-template-columns: 1fr 1fr; }
+  .tab { padding: 8px 11px; }
+}
+</style>
+
+</head>
+
+<body>
+<div class="app">
+<header>
+  <div>
+    <h1>6弦ギター コード学習</h1>
+    <div class="subtitle">コードの押さえ方を覚えるための学習ツール<br>初心者用のため登録されているフォームのみを正解にしています。</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn subtle small" id="themeToggle">☀ ライト表示</button>
+    <button class="btn subtle small" id="exportBtn">履歴を書き出す</button>
+    <button class="btn subtle small" id="importBtn">履歴を読み込む</button>
+    <input class="hidden" id="importFile" type="file" accept="application/json,.json">
+  </div>
+</header>
+
+<nav class="tabs" aria-label="メインメニュー">
+  <button class="tab active" data-tab="game">ゲーム</button>
+  <button class="tab" data-tab="catalog">コード一覧</button>
+  <button class="tab" data-tab="results">結果</button>
+</nav>
+
+<main>
+<section id="tab-game" class="stack">
+  <div class="panel stack" id="setupPanel">
+    <h2 class="section-title">出題設定</h2>
+    <div class="grid3">
+      <label>ゲーム形式
+        <select id="gameMode">
+          <option value="build">コード名 → 押さえ方</option>
+          <option value="identify">押さえ方 → コード名（4択）</option>
+        </select>
+      </label>
+      <label>プレイ形式
+        <select id="playMode">
+          <option value="count">問題数</option>
+          <option value="timed">制限時間</option>
+          <option value="unlimited">無制限</option>
+        </select>
+      </label>
+      <label id="limitWrap">問題数
+        <select id="limitValue">
+          <option>10</option><option>20</option><option>30</option><option>50</option><option>100</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid2">
+      <label>コード種類<select id="familyFilter"><option value="all">全種類</option></select></label>
+      <label>ルート音<select id="rootFilter"><option value="all">全ルート</option></select></label>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="startBtn">スタート</button>
+      <span class="small-text">出題範囲を選んでから開始します。「全種類・全ルート」で全コードから出題します。</span>
+    </div>
+  </div>
+
+  <div class="stat" id="liveAccuracyPanel">
+    <span class="small-text">現在の正解率</span>
+    <strong id="liveAccuracy">—</strong>
+    <span class="small-text" id="liveAccuracyDetail">回答数：0問</span>
+  </div>
+
+  <div class="panel hidden" id="playPanel">
+    <div class="row" style="justify-content:space-between">
+      <span class="pill" id="progressLabel">1問目</span>
+      <span class="muted" id="timerLabel"></span>
+      <button class="btn small subtle" id="endBtn">終了する</button>
+    </div>
+
+    <div class="game-layout" style="margin-top:12px">
+      <div class="game-main stack">
+        <div>
+          <div class="muted" id="questionPrompt">次のコードを押さえてください</div>
+          <div class="question-title" id="questionTitle">C</div>
+        </div>
+
+        <div id="buildArea">
+          <div class="row" style="justify-content:space-between">
+            <span class="small-text">状態を選択して、回答ボードの弦やフレットをタップしてください。</span>
+          </div>
+
+          <div class="string-state" id="stringStateButtons">
+            <button class="state-btn" data-state="mute">× ミュート</button>
+            <button class="state-btn" data-state="open">○ 開放</button>
+            <button class="state-btn active" data-state="press">● 押弦</button>
+            <button class="state-btn" data-state="barre">セーハー</button>
+          </div>
+
+          <div class="fret-controls">
+            <button class="btn small subtle" id="resetBoardBtn">全弦をリセット</button>
+            <span class="small-text" id="fretRangeLabel">1〜15フレット</span>
+          </div>
+
+          <div class="fret-wrap" id="answerFretWrap">
+            <div id="answerFretboard" class="fretboard"></div>
+          </div>
+        </div>
+
+        <div id="identifyArea" class="hidden stack">
+          <div class="diagram-box" id="questionDiagram"></div>
+          <div class="answer-options" id="answerOptions"></div>
+        </div>
+
+        <div class="row" id="answerActionRow">
+          <button class="btn primary" id="submitBuildBtn">回答する</button>
+          <button class="btn primary hidden" id="nextBtn">次の問題</button>
+          <span class="small-text" id="answerHint">各弦の状態を選択。押弦位置は指板上をクリックします。</span>
+        </div>
+
+        <div id="feedback" class="feedback hidden" aria-live="polite"></div>
+      </div>
+
+      <aside class="stack">
+        <div class="panel" style="box-shadow:none">
+          <h3 class="section-title">現在の回答</h3>
+          <div id="answerDiagram" class="diagram-box"></div>
+          <div class="diagram-caption" id="answerDiagramCaption">上から1弦〜6弦</div>
+        </div>
+
+        <div class="grid2">
+          <div class="stat">
+            <span class="small-text">正解</span>
+            <strong id="correctCount">0</strong>
+          </div>
+          <div class="stat">
+            <span class="small-text">回答数</span>
+            <strong id="answeredCount">0</strong>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="summaryPanel"></div>
+</section>
+
+<section id="tab-catalog" class="hidden stack">
+  <div class="panel">
+    <h2 class="section-title">コード一覧</h2>
+    <div class="filters">
+      <label>コード種類<select id="catalogFamily"><option value="all">全種類</option></select></label>
+      <label>ルート音<select id="catalogRoot"><option value="all">全ルート</option></select></label>
+    </div>
+    <div class="chord-list" id="chordList"></div>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">標準チューニング</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>弦</th><th>音名</th><th>階名</th></tr></thead>
+        <tbody>
+          <tr><td>6弦（太い）</td><td>E</td><td>ミ（低音）</td></tr>
+          <tr><td>5弦</td><td>A</td><td>ラ</td></tr>
+          <tr><td>4弦</td><td>D</td><td>レ</td></tr>
+          <tr><td>3弦</td><td>G</td><td>ソ</td></tr>
+          <tr><td>2弦</td><td>B</td><td>シ</td></tr>
+          <tr><td>1弦（細い）</td><td>E</td><td>ミ（高音）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="tab-results" class="hidden stack">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2 class="section-title" style="margin:0">学習結果</h2>
+      <button class="btn danger small" id="deleteHistoryBtn">履歴を全削除</button>
+    </div>
+    <div class="grid3" style="margin-top:12px">
+      <div class="stat"><span class="small-text">記録数</span><strong id="historyTotal">0</strong></div>
+      <div class="stat"><span class="small-text">累計正解率</span><strong id="historyAccuracy">—</strong></div>
+      <div class="stat"><span class="small-text">累計正解数</span><strong id="historyCorrect">0</strong></div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>日時</th><th>形式</th><th>正解</th><th>正答率</th><th>時間</th><th></th></tr></thead>
+        <tbody id="historyRows"></tbody>
+      </table>
+    </div>
+    <p class="small-text">最新100件をブラウザ内に保存します。個別削除、全削除、JSONの書き出し・読み込みに対応しています。</p>
+  </div>
+</section>
+</main>
+</div>
+
+<dialog id="catalogDialog" class="catalog-dialog">
+  <div class="catalog-dialog-header">
+    <h2 id="catalogDialogTitle">コード詳細</h2>
+    <button class="btn small" id="closeCatalogDialog">閉じる</button>
+  </div>
+  <div id="catalogDialogContent"></div>
+</dialog>
+
+<script src="../../common/common-header.js" defer></script>
+
+<script>
+'use strict';
+
+/* =========================================================
+   コード定義
+========================================================= */
+
+const ROOTS = [
+  { name:'C', pc:0, aliases:['C'] },
+  { name:'C# / D♭', pc:1, aliases:['C#','Db','D♭'] },
+  { name:'D', pc:2, aliases:['D'] },
+  { name:'E♭ / D#', pc:3, aliases:['Eb','D#','E♭'] },
+  { name:'E', pc:4, aliases:['E'] },
+  { name:'F', pc:5, aliases:['F'] },
+  { name:'F# / G♭', pc:6, aliases:['F#','Gb','G♭'] },
+  { name:'G', pc:7, aliases:['G'] },
+  { name:'A♭ / G#', pc:8, aliases:['Ab','G#','A♭'] },
+  { name:'A', pc:9, aliases:['A'] },
+  { name:'B♭ / A#', pc:10, aliases:['Bb','A#','B♭'] },
+  { name:'B', pc:11, aliases:['B'] }
+];
+
+const FAMILIES = [
+  {id:'maj', suffix:'', ja:'メジャー', intervals:[0,4,7]},
+  {id:'min', suffix:'m', ja:'マイナー', intervals:[0,3,7]},
+  {id:'7', suffix:'7', ja:'セブンス', intervals:[0,4,7,10]},
+  {id:'maj7', suffix:'maj7', ja:'メジャーセブンス', intervals:[0,4,7,11]},
+  {id:'min7', suffix:'m7', ja:'マイナーセブンス', intervals:[0,3,7,10]},
+  {id:'dim', suffix:'dim', ja:'ディミニッシュ', intervals:[0,3,6]},
+  {id:'m7b5', suffix:'m7(♭5)', ja:'マイナーセブン・フラットファイブ', intervals:[0,3,6,10]},
+  {id:'aug', suffix:'aug', ja:'オーギュメント', intervals:[0,4,8]},
+  {id:'7sus4', suffix:'7sus4', ja:'セブンス・サスフォー', intervals:[0,5,7,10]},
+  {id:'sus4', suffix:'sus4', ja:'サスフォー', intervals:[0,5,7]},
+  {id:'6', suffix:'6', ja:'シックス', intervals:[0,4,7,9]},
+  {id:'add9', suffix:'add9', ja:'アドナインス', intervals:[0,2,4,7]}
+];
+
+const NOTE_NAMES = [
+  'C','C♯','D','D♯','E','F',
+  'F♯','G','G♯','A','A♯','B'
+];
+
+const OPEN_MIDI = [40,45,50,55,59,64];
+
+const STORAGE_KEY = 'guitarChordStudy.history.v1';
+const SETTINGS_KEY = 'guitarChordStudy.settings.v1';
+
+
+/* =========================================================
+   コード押さえ方データ
+========================================================= */
+
+const VOICING_DATA = {"0-maj":[{"frets":[-1,3,2,0,1,0],"barres":[]}],"0-min":[{"frets":[-1,3,5,5,4,3],"barres":[{"fret":3,"from":1,"to":5}]}],"0-7":[{"frets":[-1,3,2,3,1,0],"barres":[]}],"0-maj7":[{"frets":[-1,3,2,0,0,0],"barres":[]}],"0-min7":[{"frets":[-1,3,5,3,4,3],"barres":[{"fret":3,"from":1,"to":5}]}],"0-dim":[{"frets":[-1,3,4,2,4,2],"barres":[{"fret":2,"from":1,"to":3}]}],"0-m7b5":[{"frets":[-1,3,-1,3,4,2],"barres":[]}],"0-aug":[{"frets":[-1,3,2,1,1,-1],"barres":[{"fret":1,"from":2,"to":3}]}],"0-7sus4":[{"frets":[-1,3,5,3,6,3],"barres":[{"fret":3,"from":1,"to":5}]}],"0-sus4":[{"frets":[-1,3,3,0,1,1],"barres":[{"fret":1,"from":1,"to":2}]}],"0-6":[{"frets":[-1,3,2,2,1,0],"barres":[]}],"0-add9":[{"frets":[-1,3,2,0,3,0],"barres":[]}],"1-maj":[{"frets":[-1,4,6,6,6,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-min":[{"frets":[-1,4,6,6,5,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-7":[{"frets":[-1,4,6,4,6,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-maj7":[{"frets":[-1,4,6,5,6,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-min7":[{"frets":[-1,4,6,4,5,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-dim":[{"frets":[-1,4,5,3,5,3],"barres":[{"fret":3,"from":1,"to":3}]}],"1-m7b5":[{"frets":[-1,4,-1,4,5,3],"barres":[]}],"1-aug":[{"frets":[-1,4,3,2,2,-1],"barres":[{"fret":2,"from":2,"to":3}]}],"1-7sus4":[{"frets":[-1,4,6,4,7,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-sus4":[{"frets":[-1,4,6,6,7,4],"barres":[{"fret":4,"from":1,"to":5}]}],"1-6":[{"frets":[-1,4,3,3,2,-1],"barres":[]}],"1-add9":[{"frets":[-1,4,6,6,4,4],"barres":[{"fret":4,"from":1,"to":5}]}],"2-maj":[{"frets":[-1,-1,0,2,3,2],"barres":[]}],"2-min":[{"frets":[-1,-1,0,2,3,1],"barres":[]}],"2-7":[{"frets":[-1,-1,0,2,1,2],"barres":[]}],"2-maj7":[{"frets":[-1,-1,0,2,2,2],"barres":[{"fret":2,"from":1,"to":3}]}],"2-min7":[{"frets":[-1,-1,0,2,1,1],"barres":[{"fret":1,"from":1,"to":2}]}],"2-dim":[{"frets":[-1,-1,0,1,0,1],"barres":[]}],"2-m7b5":[{"frets":[-1,5,6,5,6,-1],"barres":[]}],"2-aug":[{"frets":[-1,-1,0,3,3,2],"barres":[]}],"2-7sus4":[{"frets":[-1,-1,0,2,1,3],"barres":[]}],"2-sus4":[{"frets":[-1,-1,0,2,3,3],"barres":[]}],"2-6":[{"frets":[-1,-1,0,2,0,2],"barres":[]}],"2-add9":[{"frets":[-1,-1,0,2,3,0],"barres":[]}],"3-maj":[{"frets":[-1,6,8,8,8,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-min":[{"frets":[-1,6,8,8,7,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-7":[{"frets":[-1,6,8,6,8,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-maj7":[{"frets":[-1,6,8,7,8,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-min7":[{"frets":[-1,6,8,6,7,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-dim":[{"frets":[-1,-1,1,2,1,2],"barres":[]}],"3-m7b5":[{"frets":[-1,-1,1,2,2,2],"barres":[{"fret":2,"from":1,"to":3}]}],"3-aug":[{"frets":[-1,6,5,4,4,-1],"barres":[{"fret":4,"from":2,"to":3}]}],"3-7sus4":[{"frets":[-1,6,8,6,9,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-sus4":[{"frets":[-1,6,8,8,9,6],"barres":[{"fret":6,"from":1,"to":5}]}],"3-6":[{"frets":[-1,-1,1,3,1,3],"barres":[{"fret":1,"from":2,"to":4}]}],"3-add9":[{"frets":[-1,-1,1,3,4,1],"barres":[{"fret":1,"from":1,"to":4}]}],"4-maj":[{"frets":[0,2,2,1,0,0],"barres":[]}],"4-min":[{"frets":[0,2,2,0,0,0],"barres":[]}],"4-7":[{"frets":[0,2,0,1,0,0],"barres":[]}],"4-maj7":[{"frets":[-1,-1,2,4,4,4],"barres":[{"fret":4,"from":1,"to":3}]}],"4-min7":[{"frets":[0,2,0,0,0,0],"barres":[]}],"4-dim":[{"frets":[-1,-1,2,3,2,3],"barres":[]}],"4-m7b5":[{"frets":[-1,-1,2,3,3,3],"barres":[{"fret":3,"from":1,"to":3}]}],"4-aug":[{"frets":[0,3,2,1,1,-1],"barres":[{"fret":1,"from":2,"to":3}]}],"4-7sus4":[{"frets":[0,2,0,2,0,0],"barres":[]}],"4-sus4":[{"frets":[0,2,2,2,0,0],"barres":[]}],"4-6":[{"frets":[0,-1,2,1,2,-1],"barres":[]}],"4-add9":[{"frets":[0,2,2,1,0,2],"barres":[]}],"5-maj":[{"frets":[1,3,3,2,1,1],"barres":[{"fret":1,"from":1,"to":6}]}],"5-min":[{"frets":[1,3,3,1,1,1],"barres":[{"fret":1,"from":1,"to":6}]}],"5-7":[{"frets":[1,3,1,2,1,1],"barres":[{"fret":1,"from":1,"to":6}]}],"5-maj7":[{"frets":[-1,-1,3,2,1,0],"barres":[]}],"5-min7":[{"frets":[1,3,1,1,1,1],"barres":[{"fret":1,"from":1,"to":6}]}],"5-dim":[{"frets":[1,-1,0,1,0,-1],"barres":[]}],"5-m7b5":[{"frets":[-1,-1,3,4,4,4],"barres":[{"fret":4,"from":1,"to":3}]}],"5-aug":[{"frets":[-1,-1,3,2,2,1],"barres":[]}],"5-7sus4":[{"frets":[1,3,1,3,1,1],"barres":[{"fret":1,"from":1,"to":6}]}],"5-sus4":[{"frets":[1,3,3,3,1,1],"barres":[{"fret":1,"from":1,"to":6}]}],"5-6":[{"frets":[-1,-1,3,5,3,5],"barres":[{"fret":3,"from":2,"to":4}]}],"5-add9":[{"frets":[-1,-1,3,2,1,3],"barres":[]}],"6-maj":[{"frets":[2,4,4,3,2,2],"barres":[{"fret":2,"from":1,"to":6}]}],"6-min":[{"frets":[2,4,4,2,2,2],"barres":[{"fret":2,"from":1,"to":6}]}],"6-7":[{"frets":[2,4,2,3,2,2],"barres":[{"fret":2,"from":1,"to":6}]}],"6-maj7":[{"frets":[2,-1,3,3,2,-1],"barres":[]}],"6-min7":[{"frets":[2,4,2,2,2,2],"barres":[{"fret":2,"from":1,"to":6}]}],"6-dim":[{"frets":[2,-1,1,2,1,-1],"barres":[{"fret":1,"from":2,"to":4}]}],"6-m7b5":[{"frets":[2,-1,2,2,1,0],"barres":[]}],"6-aug":[{"frets":[-1,-1,4,3,3,2],"barres":[]}],"6-7sus4":[{"frets":[2,4,2,4,2,2],"barres":[{"fret":2,"from":1,"to":6}]}],"6-sus4":[{"frets":[2,4,4,4,2,2],"barres":[{"fret":2,"from":1,"to":6}]}],"6-6":[{"frets":[-1,-1,4,6,4,6],"barres":[{"fret":4,"from":2,"to":4}]}],"6-add9":[{"frets":[-1,-1,4,3,2,4],"barres":[]}],"7-maj":[{"frets":[3,2,0,0,0,3],"barres":[]}],"7-min":[{"frets":[3,5,5,3,3,3],"barres":[{"fret":3,"from":1,"to":6}]}],"7-7":[{"frets":[3,2,0,0,0,1],"barres":[]}],"7-maj7":[{"frets":[3,2,0,0,0,2],"barres":[]}],"7-min7":[{"frets":[3,5,3,3,3,3],"barres":[{"fret":3,"from":1,"to":6}]}],"7-dim":[{"frets":[3,-1,2,3,2,-1],"barres":[{"fret":2,"from":2,"to":4}]}],"7-m7b5":[{"frets":[3,-1,3,3,2,-1],"barres":[]}],"7-aug":[{"frets":[-1,-1,5,4,4,3],"barres":[]}],"7-7sus4":[{"frets":[3,5,3,5,3,3],"barres":[{"fret":3,"from":1,"to":6}]}],"7-sus4":[{"frets":[3,2,0,0,1,3],"barres":[]}],"7-6":[{"frets":[3,-1,5,4,5,-1],"barres":[]}],"7-add9":[{"frets":[3,-1,0,2,3,3],"barres":[]}],"8-maj":[{"frets":[4,6,6,5,4,4],"barres":[{"fret":4,"from":1,"to":6}]}],"8-min":[{"frets":[4,6,6,4,4,4],"barres":[{"fret":4,"from":1,"to":6}]}],"8-7":[{"frets":[4,6,4,5,4,4],"barres":[{"fret":4,"from":1,"to":6}]}],"8-maj7":[{"frets":[4,-1,5,5,4,-1],"barres":[]}],"8-min7":[{"frets":[4,6,4,4,4,4],"barres":[{"fret":4,"from":1,"to":6}]}],"8-dim":[{"frets":[4,-1,3,4,3,-1],"barres":[{"fret":3,"from":2,"to":4}]}],"8-m7b5":[{"frets":[4,-1,4,4,3,-1],"barres":[]}],"8-aug":[{"frets":[-1,-1,6,5,5,4],"barres":[]}],"8-7sus4":[{"frets":[4,6,4,6,4,4],"barres":[{"fret":4,"from":1,"to":6}]}],"8-sus4":[{"frets":[4,6,6,6,4,4],"barres":[{"fret":4,"from":1,"to":6}]}],"8-6":[{"frets":[4,3,1,1,1,1],"barres":[{"fret":1,"from":1,"to":4}]}],"8-add9":[{"frets":[-1,-1,6,5,4,6],"barres":[]}],"9-maj":[{"frets":[-1,0,2,2,2,0],"barres":[]}],"9-min":[{"frets":[-1,0,2,2,1,0],"barres":[]}],"9-7":[{"frets":[-1,0,2,0,2,0],"barres":[]}],"9-maj7":[{"frets":[-1,0,2,1,2,0],"barres":[]}],"9-min7":[{"frets":[-1,0,2,0,1,0],"barres":[]}],"9-dim":[{"frets":[5,-1,4,5,4,-1],"barres":[{"fret":4,"from":2,"to":4}]}],"9-m7b5":[{"frets":[-1,0,1,0,1,-1],"barres":[]}],"9-aug":[{"frets":[-1,0,3,2,2,-1],"barres":[{"fret":2,"from":2,"to":3}]}],"9-7sus4":[{"frets":[-1,0,2,0,3,0],"barres":[]}],"9-sus4":[{"frets":[-1,0,2,2,3,0],"barres":[]}],"9-6":[{"frets":[-1,0,2,2,2,2],"barres":[{"fret":2,"from":1,"to":4}]}],"9-add9":[{"frets":[-1,0,2,2,0,0],"barres":[]}],"10-maj":[{"frets":[-1,1,3,3,3,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-min":[{"frets":[-1,1,3,3,2,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-7":[{"frets":[-1,1,3,1,3,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-maj7":[{"frets":[-1,1,3,2,3,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-min7":[{"frets":[-1,1,3,1,2,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-dim":[{"frets":[-1,1,2,0,2,0],"barres":[]}],"10-m7b5":[{"frets":[-1,1,2,1,2,0],"barres":[]}],"10-aug":[{"frets":[-1,-1,8,7,7,6],"barres":[]}],"10-7sus4":[{"frets":[-1,1,3,1,4,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-sus4":[{"frets":[-1,1,3,3,4,1],"barres":[{"fret":1,"from":1,"to":5}]}],"10-6":[{"frets":[-1,1,3,3,3,3],"barres":[{"fret":3,"from":1,"to":4}]}],"10-add9":[{"frets":[-1,1,3,3,1,1],"barres":[{"fret":1,"from":1,"to":5}]}],"11-maj":[{"frets":[-1,2,4,4,4,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-min":[{"frets":[-1,2,4,4,3,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-7":[{"frets":[-1,2,4,2,4,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-maj7":[{"frets":[-1,2,4,3,4,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-min7":[{"frets":[-1,2,4,2,3,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-dim":[{"frets":[-1,2,3,1,3,-1],"barres":[]}],"11-m7b5":[{"frets":[-1,2,3,2,3,-1],"barres":[]}],"11-aug":[{"frets":[-1,-1,9,8,8,7],"barres":[]}],"11-7sus4":[{"frets":[-1,2,4,2,5,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-sus4":[{"frets":[-1,2,4,4,5,2],"barres":[{"fret":2,"from":1,"to":5}]}],"11-6":[{"frets":[-1,2,4,4,4,4],"barres":[{"fret":4,"from":1,"to":4}]}],"11-add9":[{"frets":[-1,2,4,4,2,2],"barres":[{"fret":2,"from":1,"to":5}]}]};
+/* =========================================================
+   コード情報生成
+========================================================= */
+
+const CHORDS = [];
+
+function chordLabel(root, family) {
+  return root.name.split(' / ')[0] + family.suffix;
+}
+
+function chordId(root, family) {
+  return `${root.pc}-${family.id}`;
+}
+
+function makeChord(root, family) {
+  return {
+    id:chordId(root,family),
+    root,
+    family,
+    label:chordLabel(root,family),
+    tones:family.intervals.map(
+      i=>NOTE_NAMES[(root.pc+i)%12]
+    )
+  };
+}
+
+
+/* =========================================================
+   押さえ方の検証
+========================================================= */
+
+function validateVoicing(voicing) {
+  if(!voicing || typeof voicing!=='object') return false;
+
+  const frets=voicing.frets;
+  const barres=voicing.barres;
+
+  if(!Array.isArray(frets) || frets.length!==6) return false;
+
+  if(!frets.every(fret=>
+    Number.isInteger(fret) && fret>=-1 && fret<=15
+  )) return false;
+
+  if(!Array.isArray(barres)) return false;
+
+  return barres.every(barre=>
+    barre &&
+    Number.isInteger(barre.fret) &&
+    barre.fret>=1 &&
+    barre.fret<=15 &&
+    Number.isInteger(barre.from) &&
+    Number.isInteger(barre.to) &&
+    barre.from>=1 &&
+    barre.to<=6 &&
+    barre.from<barre.to
+  );
+}
+
+
+/* =========================================================
+   JSONデータ読み込み
+========================================================= */
+
+const VOICINGS = {};
+
+let registeredChordCount=0;
+let registeredVoicingCount=0;
+let invalidChordCount=0;
+let invalidVoicingCount=0;
+
+ROOTS.forEach(root=>{
+  FAMILIES.forEach(family=>{
+    const chord=makeChord(root,family);
+    const data=VOICING_DATA[chord.id];
+
+    if(!data) return;
+
+    if(!Array.isArray(data)) {
+      console.warn('コードデータの形式が不正です:',chord.label,data);
+      invalidChordCount++;
+      return;
+    }
+
+    const validVoicings=[];
+
+    data.forEach((voicing,index)=>{
+      if(!validateVoicing(voicing)) {
+        console.warn('コードフォーム検証失敗:',chord.label,`フォーム${index+1}`,voicing);
+        invalidVoicingCount++;
+        return;
+      }
+
+      validVoicings.push({
+        frets:voicing.frets.slice(),
+        barres:voicing.barres.map(b=>({...b})),
+        score:0,
+        index
+      });
+    });
+
+    if(!validVoicings.length) {
+      invalidChordCount++;
+      return;
+    }
+
+    VOICINGS[chord.id]=validVoicings;
+    CHORDS.push(chord);
+    registeredChordCount++;
+    registeredVoicingCount+=validVoicings.length;
+  });
+});
+
+Object.keys(VOICING_DATA).forEach(id=>{
+  const known=ROOTS.some(root=>
+    FAMILIES.some(family=>chordId(root,family)===id)
+  );
+
+  if(!known) console.warn('未定義のコードID:',id);
+});
+
+
+/* =========================================================
+   押さえ方取得
+========================================================= */
+
+function getVoicings(chord) {
+  const data=VOICINGS[chord.id];
+  if(!data) return [];
+
+  return data.map((voicing,index)=>({
+    frets:voicing.frets.slice(),
+    barres:voicing.barres.map(b=>({...b})),
+    score:voicing.score,
+    index,
+    isMain:index===0
+  }));
+}
+
+function getMainVoicing(chord) {
+  return getVoicings(chord)[0] || null;
+}
+
+function getRandomVoicing(chord) {
+  const voicings=getVoicings(chord);
+  if(!voicings.length) return null;
+  return voicings[Math.floor(Math.random()*voicings.length)];
+}
+
+
+/* =========================================================
+   DOM・状態
+========================================================= */
+
+const $ = id => document.getElementById(id);
+
+let history = loadHistory();
+let activeTab='game';
+let session=null;
+let selectedState='press';
+let answerFrets=Array(6).fill(0);
+let answerBarres=[];
+let pendingBarre=null;
+let catalogChord=null;
+let theme='dark';
+let audioContext=null;
+
+
+/* =========================================================
+   履歴・設定
+========================================================= */
+
+function loadHistory() {
+  try {
+    const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+    return Array.isArray(v)?v.slice(0,100):[];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory() {
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(history.slice(0,100)));
+}
+
+function loadSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY,JSON.stringify({theme}));
+}
+
+
+/* =========================================================
+   共通ユーティリティ
+========================================================= */
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function formatTime(seconds) {
+  const m=Math.floor(seconds/60);
+  const s=Math.floor(seconds%60);
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+function shuffle(array) {
+  const a=array.slice();
+  for(let i=a.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function getFilteredChords(familyId,rootPc) {
+  return CHORDS.filter(c=>
+    (familyId==='all'||c.family.id===familyId) &&
+    (rootPc==='all'||c.root.pc===Number(rootPc))
+  );
+}
+
+
+/* =========================================================
+   タブ
+========================================================= */
+
+function setTab(tab) {
+  activeTab=tab;
+
+  document.querySelectorAll('.tab').forEach(b=>
+    b.classList.toggle('active',b.dataset.tab===tab)
+  );
+
+  ['game','catalog','results'].forEach(name=>
+    $(`tab-${name}`).classList.toggle('hidden',name!==tab)
+  );
+
+  if(tab==='results') renderHistory();
+  if(tab==='catalog') renderCatalog();
+}
+
+
+/* =========================================================
+   フィルター
+========================================================= */
+
+function populateFilters() {
+  const familyOptions=FAMILIES.map(f=>
+    `<option value="${f.id}">${f.ja}（${f.suffix||'Maj'}）</option>`
+  ).join('');
+
+  ['familyFilter','catalogFamily'].forEach(id=>
+    $(id).insertAdjacentHTML('beforeend',familyOptions)
+  );
+
+  const rootOptions=ROOTS.map(r=>
+    `<option value="${r.pc}">${r.name}</option>`
+  ).join('');
+
+  ['rootFilter','catalogRoot'].forEach(id=>
+    $(id).insertAdjacentHTML('beforeend',rootOptions)
+  );
+}
+
+
+/* =========================================================
+   セーハー関連
+========================================================= */
+
+function hasBarreOnString(stringNumber,fret) {
+  return answerBarres.some(b=>
+    b.fret===fret && stringNumber>=b.from && stringNumber<=b.to
+  );
+}
+
+function syncBarreFrets() {
+  for(let stringNumber=1;stringNumber<=6;stringNumber++) {
+    const index=6-stringNumber;
+    const matching=answerBarres.filter(b=>
+      stringNumber>=b.from && stringNumber<=b.to
+    );
+
+    if(matching.length) {
+      answerFrets[index]=matching[matching.length-1].fret;
+    }
+  }
+}
+
+function handleBarreTap(stringIndex,stringNumber,fret) {
+  if(!pendingBarre) {
+    pendingBarre={stringIndex,stringNumber,fret};
+    $('answerHint').innerHTML='<span class="barre-hint">セーハーの反対側の弦をタップしてください。</span>';
+    updateBuilder();
+    return;
+  }
+
+  const first=pendingBarre;
+
+  if(first.stringNumber===stringNumber) {
+    pendingBarre={stringIndex,stringNumber,fret};
+    updateBuilder();
+    return;
+  }
+
+  const barreFret=first.fret;
+  const from=Math.min(first.stringNumber,stringNumber);
+  const to=Math.max(first.stringNumber,stringNumber);
+
+  const existingIndex=answerBarres.findIndex(b=>
+    b.fret===barreFret && b.from===from && b.to===to
+  );
+
+  if(existingIndex>=0) {
+    answerBarres.splice(existingIndex,1);
+    $('answerHint').textContent='セーハーを解除しました。';
+  } else {
+    answerBarres.push({fret:barreFret,from,to});
+    $('answerHint').textContent='セーハーを登録しました。';
+  }
+
+  syncBarreFrets();
+  pendingBarre=null;
+  selectedState='press';
+  updateBuilder();
+}
+
+
+/* =========================================================
+   指板とコードダイアグラム
+========================================================= */
+
+function renderFretboard(targetId,frets,interactive=false,barres=[]) {
+  const target=$(targetId);
+
+  let html='<div class="fret-numbers"><span></span>';
+
+  for(let f=1;f<=15;f++) html+=`<span>${f}</span>`;
+  html+='</div>';
+
+  for(let s=5;s>=0;s--) {
+    const stringNumber=6-s;
+    const muteMark=frets[s]===-1?'×':'';
+    const openMark=frets[s]===0?'○':'';
+
+    const label=interactive
+      ? `<button type="button" class="string-label" data-open-string="${s}" aria-label="${stringNumber}弦を開放"><span class="mute-mark">${muteMark}</span><span class="open-mark">${openMark}</span><span>${stringNumber}弦</span></button>`
+      : `<span class="string-label"><span class="mute-mark">${muteMark}</span><span class="open-mark">${openMark}</span><span>${stringNumber}弦</span></span>`;
+
+    html+=`<div class="string-row">${label}`;
+
+    for(let fret=1;fret<=15;fret++) {
+      const selected=frets[s]===fret;
+      const matchingBarres=barres.filter(b=>
+        b.fret===fret && stringNumber>=b.from && stringNumber<=b.to
+      );
+
+      const lineHtml=matchingBarres.map(barre=>{
+        const isStart=stringNumber===barre.from;
+        const isEnd=stringNumber===barre.to;
+
+        return `
+          <span class="barre-line ${isStart?'barre-line-start':''} ${isEnd?'barre-line-end':''}" data-barre-index="${barres.indexOf(barre)}"></span>
+          ${isStart?'<span class="barre-point barre-point-start"></span>':''}
+          ${isEnd?'<span class="barre-point barre-point-end"></span>':''}
+        `;
+      }).join('');
+
+      const pendingPoint=
+        pendingBarre &&
+        pendingBarre.stringNumber===stringNumber &&
+        pendingBarre.fret===fret
+          ? '<span class="barre-point barre-point-pending"></span>'
+          : '';
+
+      const classes=[
+        'fret-cell',
+        selected?'selected':'',
+        matchingBarres.length?'barre-cell':'',
+        pendingPoint?'barre-pending':''
+      ].filter(Boolean).join(' ');
+
+      html+=`
+        <button class="${classes}" data-string="${s}" data-fret="${fret}" aria-label="${stringNumber}弦 ${fret}フレット" ${interactive?'':'disabled'}>
+          ${lineHtml}
+          ${pendingPoint}
+        </button>
+      `;
+    }
+
+    html+='</div>';
+  }
+
+  target.innerHTML=html;
+  if(!interactive) return;
+
+  target.querySelectorAll('.fret-cell').forEach(button=>
+    button.addEventListener('click',()=>{
+      const stringIndex=Number(button.dataset.string);
+      const stringNumber=6-stringIndex;
+      const fret=Number(button.dataset.fret);
+
+      if(selectedState==='barre') {
+        handleBarreTap(stringIndex,stringNumber,fret);
+        return;
+      }
+
+      if(selectedState==='mute') {
+        answerFrets[stringIndex]=-1;
+      } else if(selectedState==='open') {
+        answerFrets[stringIndex]=0;
+      } else if(answerFrets[stringIndex]===fret) {
+        answerFrets[stringIndex]=0;
+      } else {
+        answerFrets[stringIndex]=fret;
+      }
+
+      updateBuilder();
+    })
+  );
+
+  target.querySelectorAll('[data-open-string]').forEach(button=>
+    button.addEventListener('click',()=>{
+      if(selectedState==='barre') return;
+      const stringIndex=Number(button.dataset.openString);
+      answerFrets[stringIndex]=0;
+      updateBuilder();
+    })
+  );
+}
+
+
+function renderDiagram(frets,orientation='horizontal',barres=[]) {
+  const positiveFrets=frets.filter(f=>f>0);
+  const barreFrets=barres.map(b=>b.fret);
+  const relevantFrets=[...positiveFrets,...barreFrets];
+
+  const minFret=relevantFrets.length?Math.min(...relevantFrets):1;
+  const start=minFret>4?Math.floor((minFret-1)/5)*5+1:1;
+
+  const maxFret=relevantFrets.length?Math.max(...relevantFrets):1;
+  const fretCount=Math.max(5,maxFret-start+1);
+  const cells=[];
+  let diagram='';
+
+  function getBarres(stringNumber,fret) {
+    return barres.filter(b=>
+      b.fret===fret && stringNumber>=b.from && stringNumber<=b.to
+    );
+  }
+
+  function makeBarreMarkup(stringNumber,fret,orientation) {
+    const matching=getBarres(stringNumber,fret);
+
+    return matching.map(barre=>{
+      const isStart=stringNumber===barre.from;
+      const isEnd=stringNumber===barre.to;
+
+      return `
+        <span class="barre-line ${isStart?'barre-line-start':''} ${isEnd?'barre-line-end':''}"></span>
+        ${isStart?'<span class="barre-point barre-point-start"></span>':''}
+        ${isEnd?'<span class="barre-point barre-point-end"></span>':''}
+      `;
+    }).join('');
+  }
+
+  if(orientation==='vertical') {
+    cells.push('<div class="dcell string-heading">弦</div>');
+
+    for(let s=5;s>=0;s--) cells.push(`<div class="dcell string-name">${6-s}弦</div>`);
+
+    cells.push('<div class="dcell fret-heading">状態</div>');
+
+    for(let s=5;s>=0;s--) {
+      const mark=frets[s]===-1
+        ? '<span class="mutemark">×</span>'
+        : frets[s]===0
+          ? '<span class="openmark">○</span>'
+          : '';
+
+      cells.push(`<div class="dcell">${mark}</div>`);
+    }
+
+    for(let row=0;row<fretCount;row++) {
+      const fret=start+row;
+      cells.push(`<div class="dcell fret-name">${fret}フレット</div>`);
+
+      for(let s=5;s>=0;s--) {
+        const stringNumber=6-s;
+        const active=frets[s]===fret;
+        const barreMarkup=makeBarreMarkup(stringNumber,fret,'vertical');
+
+        cells.push(`
+          <div class="dcell ${barreMarkup?'barre-point-cell':''}">
+            ${barreMarkup}
+            ${active?'<span class="dot">●</span>':''}
+          </div>
+        `);
+      }
+    }
+
+    diagram=`
+      <div class="diagram vertical" style="grid-template-rows:28px 28px repeat(${fretCount},29px)">${cells.join('')}</div>
+      <div class="diagram-caption">上から1弦〜6弦・左から${start}〜${start+fretCount-1}フレット</div>
+    `;
+  } else {
+    cells.push('<div class="dcell string-heading">弦</div>');
+
+    for(let i=0;i<fretCount;i++) cells.push(`<div class="dcell fret-heading">${start+i}フレット</div>`);
+
+    for(let s=5;s>=0;s--) {
+      const stringNumber=6-s;
+      const mark=frets[s]===-1
+        ? '<span class="mutemark">×</span>'
+        : frets[s]===0
+          ? '<span class="openmark">○</span>'
+          : '';
+
+      cells.push(`<div class="dcell string-name">${stringNumber}弦 ${mark}</div>`);
+
+      for(let i=0;i<fretCount;i++) {
+        const fret=start+i;
+        const active=frets[s]===fret;
+        const barreMarkup=makeBarreMarkup(stringNumber,fret,'horizontal');
+
+        cells.push(`
+          <div class="dcell ${barreMarkup?'barre-point-cell':''}">
+            ${barreMarkup}
+            ${active?'<span class="dot">●</span>':''}
+          </div>
+        `);
+      }
+    }
+
+    diagram=`
+      <div class="diagram horizontal" style="grid-template-columns:58px repeat(${fretCount},65px)">${cells.join('')}</div>
+      <div class="diagram-caption">上から1弦〜6弦・左から${start}〜${start+fretCount-1}フレット</div>
+    `;
+  }
+
+  return `
+    <div class="diagram-widget" data-frets="${frets.join(',')}" data-barres="${encodeURIComponent(JSON.stringify(barres))}" data-orientation="${orientation}">
+      <div class="row" style="justify-content:center;margin-bottom:5px">
+        <button type="button" class="btn small subtle" data-diagram-toggle>
+          ${orientation==='horizontal'?'縦向きに切替':'横向きに切替'}
+        </button>
+      </div>
+
+      <div class="diagram-content">${diagram}</div>
+
+      <div class="diagram-legend" aria-label="記号の説明">
+        <span><b class="legend-open">○</b> 開放弦</span>
+        <span><b class="legend-mute">×</b> ミュート</span>
+        <span><b class="legend-press">●</b> 押弦</span>
+        <span><b class="legend-press">━</b> セーハー</span>
+      </div>
+    </div>
+  `;
+}
+
+
+function updateBuilder() {
+  document.querySelectorAll('#stringStateButtons .state-btn').forEach(b=>
+    b.classList.toggle('active',b.dataset.state===selectedState)
+  );
+
+  renderFretboard('answerFretboard',answerFrets,true,answerBarres);
+  $('answerDiagram').innerHTML=renderDiagram(answerFrets,'horizontal',answerBarres);
+}
+
+function setStringState(state) {
+  selectedState=state;
+  pendingBarre=null;
+
+  if(state==='barre') {
+    $('answerHint').innerHTML='<span class="barre-hint">セーハーモード：始点の弦とフレットを選び、次に反対側の弦をタップしてください。</span>';
+  } else {
+    $('answerHint').textContent='各弦の状態を選択。押弦位置は指板上をクリックします。';
+  }
+
+  updateBuilder();
+}
+
+function updateFretRange() {
+  $('fretRangeLabel').textContent='1〜15フレット（横スクロール）';
+}
+
+
+/* =========================================================
+   正解率表示
+========================================================= */
+
+function updateLiveAccuracy() {
+  if(!session || session.answered===0) {
+    $('liveAccuracy').textContent='—';
+    $('liveAccuracyDetail').textContent='回答数：0問';
+    return;
+  }
+
+  const accuracy=Math.round(session.correct/session.answered*100);
+  $('liveAccuracy').textContent=`${accuracy}%`;
+  $('liveAccuracyDetail').textContent=`正解：${session.correct}問 / 回答：${session.answered}問`;
+}
+
+
+/* =========================================================
+   出題
+========================================================= */
+
+function buildQuestionPool() {
+  return getFilteredChords($('familyFilter').value,$('rootFilter').value);
+}
+
+function startSession() {
+  const pool=buildQuestionPool();
+
+  if(!pool.length) {
+    alert('出題できるコードがありません。\nコードデータを登録してください。');
+    return;
+  }
+
+  const mode=$('gameMode').value;
+  const playMode=$('playMode').value;
+
+  const limit=playMode==='count'
+    ? Number($('limitValue').value)
+    : playMode==='timed'
+      ? Number($('limitValue').value)
+      : 0;
+
+  session={
+    mode,playMode,limit,pool,queue:shuffle(pool),
+    index:0,correct:0,answered:0,wrong:[],stats:{},
+    startedAt:Date.now(),questionStarted:Date.now(),
+    finished:false,remaining:playMode==='timed'?limit:0,
+    interval:null,questionVoicing:null
+  };
+
+  $('setupPanel').classList.add('hidden');
+  $('summaryPanel').classList.add('hidden');
+  $('playPanel').classList.remove('hidden');
+
+  updateLiveAccuracy();
+  nextQuestion();
+
+  if(playMode==='timed') session.interval=setInterval(tickTimer,250);
+}
+
+function nextQuestion() {
+  if(!session || session.finished) return;
+
+  if(session.playMode==='count' && session.answered>=session.limit) {
+    finishSession();
+    return;
+  }
+
+  if(session.index>=session.queue.length) {
+    session.queue=shuffle(session.pool);
+    session.index=0;
+  }
+
+  session.current=session.queue[session.index++];
+  session.questionStarted=Date.now();
+
+  answerFrets=Array(6).fill(0);
+  answerBarres=[];
+  pendingBarre=null;
+  selectedState='press';
+
+  session.questionVoicing=session.mode==='identify'
+    ? getMainVoicing(session.current)
+    : null;
+
+  $('feedback').classList.add('hidden');
+  $('nextBtn').classList.add('hidden');
+  $('submitBuildBtn').classList.remove('hidden');
+  $('submitBuildBtn').disabled=false;
+
+  $('progressLabel').textContent=session.playMode==='count'
+    ? `${session.answered+1} / ${session.limit} 問`
+    : `${session.answered+1} 問目`;
+
+  $('correctCount').textContent=session.correct;
+  $('answeredCount').textContent=session.answered;
+
+  if(session.mode==='build') {
+    $('questionPrompt').textContent='次のコードを指板上で押さえてください';
+    $('questionTitle').textContent=session.current.label;
+    $('buildArea').classList.remove('hidden');
+    $('identifyArea').classList.add('hidden');
+    $('answerHint').textContent='弦の状態を選択し、押弦位置をタップします。セーハーは専用ボタンから2点を指定してください。';
+    updateBuilder();
+  } else {
+    $('questionPrompt').textContent='この押さえ方のコード名を選んでください';
+    $('questionTitle').textContent='このコードは？';
+    $('buildArea').classList.add('hidden');
+    $('identifyArea').classList.remove('hidden');
+    $('submitBuildBtn').classList.add('hidden');
+    $('answerHint').textContent='正しいコード名を選択してください。';
+
+    const voicing=session.questionVoicing;
+
+    if(!voicing) {
+      console.error('コードデータが見つかりません:',session.current.id);
+      finishSession();
+      return;
+    }
+
+    $('questionDiagram').innerHTML=renderDiagram(voicing.frets,'horizontal',voicing.barres);
+    renderOptions();
+  }
+
+  $('timerLabel').textContent=session.playMode==='timed'?formatTime(session.remaining):'';
+}
+
+function renderOptions() {
+  const correct=session.current;
+  let distractors=[];
+
+  const sameRoot=CHORDS.filter(c=>c.root.pc===correct.root.pc && c.family.id!==correct.family.id);
+  const sameFamily=CHORDS.filter(c=>c.family.id===correct.family.id && c.root.pc!==correct.root.pc);
+  const all=CHORDS.filter(c=>c.id!==correct.id);
+
+  if(sameRoot.length) distractors.push(shuffle(sameRoot)[0]);
+
+  if(sameFamily.length) {
+    const candidate=shuffle(sameFamily)[0];
+    if(!distractors.some(d=>d.id===candidate.id)) distractors.push(candidate);
+  }
+
+  for(const c of shuffle(all)) {
+    if(distractors.length>=3) break;
+    if(!distractors.some(d=>d.id===c.id)) distractors.push(c);
+  }
+
+  distractors=shuffle(distractors.slice(0,3));
+  const choices=shuffle([correct,...distractors]);
+
+  $('answerOptions').innerHTML=choices.map(c=>`
+    <button class="btn answer-option" data-id="${c.id}">
+      ${escapeHtml(c.label)}
+      <span class="small-text" style="display:block">${escapeHtml(c.family.ja)}</span>
+    </button>
+  `).join('');
+
+  $('answerOptions').querySelectorAll('button').forEach(b=>
+    b.addEventListener('click',()=>submitIdentify(b.dataset.id))
+  );
+}
+
+function compareFrets(a,b) {
+  return a.length===b.length && a.every((f,i)=>f===b[i]);
+}
+
+function compareBarres(a,b) {
+  const normalize=barres=>barres.map(x=>({
+    fret:x.fret,from:x.from,to:x.to
+  })).sort((x,y)=>x.fret-y.fret || x.from-y.from || x.to-y.to);
+
+  const aa=normalize(a);
+  const bb=normalize(b);
+
+  return aa.length===bb.length && aa.every((x,i)=>
+    x.fret===bb[i].fret && x.from===bb[i].from && x.to===bb[i].to
+  );
+}
+
+
+/* =========================================================
+   回答処理
+========================================================= */
+
+function submitBuild() {
+  if(!session || session.finished) return;
+
+  if(pendingBarre) {
+    alert('セーハーの指定が途中です。\n反対側の弦を選択するか、別の状態を選んでください。');
+    return;
+  }
+
+  const correctShapes=getVoicings(session.current);
+
+  if(!correctShapes.length) {
+    alert('正解データが見つかりません。');
+    return;
+  }
+
+  const matchedVoicing=correctShapes.find(v=>
+    compareFrets(answerFrets,v.frets) && compareBarres(answerBarres,v.barres)
+  );
+
+  const correct=Boolean(matchedVoicing);
+  const answerShape=correct?matchedVoicing:correctShapes[0];
+
+  recordAnswer(correct,answerShape);
+}
+
+function submitIdentify(id) {
+  if(!session || session.finished) return;
+
+  const voicing=session.questionVoicing;
+
+  if(!voicing) {
+    alert('正解データが見つかりません。');
+    return;
+  }
+
+  recordAnswer(id===session.current.id,voicing);
+
+  $('answerOptions').querySelectorAll('button').forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.id===session.current.id) b.classList.add('primary');
+  });
+}
+
+function recordAnswer(correct,correctShape) {
+  const elapsed=(Date.now()-session.questionStarted)/1000;
+
+  session.answered++;
+
+  if(correct) {
+    session.correct++;
+  } else {
+    session.wrong.push({
+      label:session.current.label,
+      family:session.current.family.ja,
+      root:session.current.root.name
+    });
+  }
+
+  const statKey=session.current.id;
+
+  if(!session.stats[statKey]) {
+    session.stats[statKey]={
+      label:session.current.label,
+      family:session.current.family.ja,
+      root:session.current.root.name,
+      answered:0,
+      correct:0
+    };
+  }
+
+  session.stats[statKey].answered++;
+  if(correct) session.stats[statKey].correct++;
+
+  $('correctCount').textContent=session.correct;
+  $('answeredCount').textContent=session.answered;
+  updateLiveAccuracy();
+
+  const feedback=$('feedback');
+  feedback.className=`feedback ${correct?'good':'bad'}`;
+
+  const tones=session.current.tones.join('・');
+
+  feedback.innerHTML=`
+    <strong>${correct?'正解！':'不正解'}</strong>
+    <p>${correct?'いい感じ！':`正解は <b>${escapeHtml(session.current.label)}</b> です。`}</p>
+    <div>構成音：${escapeHtml(tones)}</div>
+    <p class="small-text">${escapeHtml(session.current.family.ja)}のコードです。構成音の組み合わせと押さえ方をセットで覚えましょう。</p>
+    <div class="diagram-box">${renderDiagram(correctShape.frets,'horizontal',correctShape.barres)}</div>
+    <div class="row">
+      <button class="btn small" id="playAnswerChord">▶ コードを鳴らす</button>
+      <button class="btn small subtle" id="playAnswerTones">♪ 構成音を順番に鳴らす</button>
+    </div>
+    <div class="small-text">回答時間：${elapsed.toFixed(1)}秒</div>
+  `;
+
+  feedback.classList.remove('hidden');
+  $('nextBtn').classList.remove('hidden');
+  $('submitBuildBtn').disabled=true;
+
+  $('playAnswerChord').addEventListener('click',()=>playVoicing(correctShape.frets,false));
+  $('playAnswerTones').addEventListener('click',()=>playVoicing(correctShape.frets,true));
+
+  $('nextBtn').textContent=session.playMode==='count' && session.answered>=session.limit
+    ? '結果を見る'
+    : '次の問題';
+}
+
+
+/* =========================================================
+   タイマー
+========================================================= */
+
+function tickTimer() {
+  if(!session || session.finished) return;
+
+  session.remaining=Math.max(0,session.limit-(Date.now()-session.startedAt)/1000);
+  $('timerLabel').textContent=formatTime(session.remaining);
+
+  if(session.remaining<=0) finishSession();
+}
+
+
+/* =========================================================
+   セッション終了
+========================================================= */
+
+function sessionStatsForRecord(record) {
+  return record.stats || [];
+}
+
+function finishSession() {
+  if(!session || session.finished) return;
+
+  session.finished=true;
+  if(session.interval) clearInterval(session.interval);
+
+  const duration=(Date.now()-session.startedAt)/1000;
+
+  const record={
+    id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+    date:new Date().toISOString(),
+    mode:session.mode==='build'?'コード作成':'4択',
+    correct:session.correct,
+    answered:session.answered,
+    accuracy:session.answered?Math.round(session.correct/session.answered*100):0,
+    duration,
+    wrong:session.wrong.slice(),
+    stats:Object.values(session.stats),
+    familyFilter:$('familyFilter').value,
+    rootFilter:$('rootFilter').value
+  };
+
+  history.unshift(record);
+  history=history.slice(0,100);
+  saveHistory();
+
+  $('playPanel').classList.add('hidden');
+  $('setupPanel').classList.remove('hidden');
+  $('liveAccuracyPanel').classList.remove('hidden');
+
+  const stats=Object.values(sessionStatsForRecord(record));
+
+  const byFamily=FAMILIES.map(f=>{
+    const relevant=stats.filter(x=>x.family===f.ja);
+    const a=relevant.reduce((n,x)=>n+x.answered,0);
+    const c=relevant.reduce((n,x)=>n+x.correct,0);
+
+    return {
+      name:f.ja,
+      answered:a,
+      accuracy:a?Math.round(c/a*100):null
+    };
+  }).filter(x=>x.answered>0);
+
+  const byRoot=ROOTS.map(r=>{
+    const relevant=stats.filter(x=>x.root===r.name);
+    const a=relevant.reduce((n,x)=>n+x.answered,0);
+    const c=relevant.reduce((n,x)=>n+x.correct,0);
+
+    return {
+      name:r.name,
+      answered:a,
+      accuracy:a?Math.round(c/a*100):null
+    };
+  }).filter(x=>x.answered>0);
+
+  $('summaryPanel').innerHTML=`
+    <h2 class="section-title">今回の結果</h2>
+    <div class="grid3">
+      <div class="stat"><span class="small-text">正解数</span><strong>${record.correct} / ${record.answered}</strong></div>
+      <div class="stat"><span class="small-text">正答率</span><strong>${record.accuracy}%</strong></div>
+      <div class="stat"><span class="small-text">回答時間</span><strong>${formatTime(duration)}</strong></div>
+    </div>
+    <h3>間違えたコード</h3>
+    ${record.wrong.length?`<p>${record.wrong.map(w=>escapeHtml(w.label)).join('、')}</p>`:'<p>間違えたコードはありません！</p>'}
+    <div class="grid2">
+      <div>
+        <h3>コード種類別の正答率</h3>
+        <p>${byFamily.length?byFamily.map(x=>`${escapeHtml(x.name)}：${x.accuracy}%（${x.answered}問）`).join('<br>'):'なし'}</p>
+      </div>
+      <div>
+        <h3>ルート音別の正答率</h3>
+        <p>${byRoot.length?byRoot.map(x=>`${escapeHtml(x.name)}：${x.accuracy}%（${x.answered}問）`).join('<br>'):'なし'}</p>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="againBtn">もう一度プレイ</button>
+      <button class="btn" id="goResultsBtn">履歴を見る</button>
+    </div>
+  `;
+
+  $('summaryPanel').classList.remove('hidden');
+
+  $('againBtn').addEventListener('click',()=>{
+    $('liveAccuracyPanel').classList.remove('hidden');
+    startSession();
+  });
+
+  $('goResultsBtn').addEventListener('click',()=>setTab('results'));
+
+  $('liveAccuracy').textContent=`${record.accuracy}%`;
+  $('liveAccuracyDetail').textContent=`正解：${record.correct}問 / 回答：${record.answered}問`;
+
+  session=null;
+}
+
+
+/* =========================================================
+   コード一覧
+========================================================= */
+
+function renderCatalog() {
+  const familyId=$('catalogFamily').value;
+  const rootPc=$('catalogRoot').value;
+  const list=getFilteredChords(familyId,rootPc);
+
+  $('chordList').innerHTML=list.length
+    ? list.map(c=>{
+        const voicings=getVoicings(c);
+
+        return `
+          <button class="chord-card" data-id="${c.id}">
+            <strong>${escapeHtml(c.label)}</strong>
+            <span>${escapeHtml(c.family.ja)} ・ ${escapeHtml(c.root.name)}</span>
+            <span class="small-text">押さえ方：${voicings.length}種類</span>
+          </button>
+        `;
+      }).join('')
+    : '<p class="muted">登録されているコードはありません。</p>';
+
+  $('chordList').querySelectorAll('button').forEach(b=>
+    b.addEventListener('click',()=>showCatalogDetail(b.dataset.id))
+  );
+}
+
+function showCatalogDetail(id) {
+  const chord=CHORDS.find(c=>c.id===id);
+  if(!chord) return;
+
+  catalogChord=id;
+  const voicings=getVoicings(chord);
+  if(!voicings.length) return;
+
+  $('catalogDialogTitle').textContent=chord.label;
+
+  $('catalogDialogContent').innerHTML=`
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h3 style="margin:0">${escapeHtml(chord.label)}</h3>
+        <span class="muted">${escapeHtml(chord.family.ja)}</span>
+      </div>
+      <span class="pill">構成音：${escapeHtml(chord.tones.join('・'))}</span>
+    </div>
+    <p class="small-text">最初に登録した押さえ方をメインフォームとして表示しています。2つ目以降はサブフォームです。</p>
+    <div class="voicing-list">
+      ${voicings.map((v,i)=>`
+        <div class="voicing-card">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <strong>${v.isMain?'メインフォーム':`サブフォーム ${i}`}</strong>
+            ${v.isMain?'<span class="pill">メイン</span>':''}
+          </div>
+          ${renderDiagram(v.frets,'horizontal',v.barres)}
+          <div class="small-text">6弦→1弦：${v.frets.map(f=>f===-1?'×':f===0?'0':f).join(' - ')}</div>
+          <div class="row">
+            <button class="btn small" data-play-chord="${i}">▶ 鳴らす</button>
+            <button class="btn small subtle" data-play-tones="${i}">♪ 構成音</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  if(!$('catalogDialog').open) $('catalogDialog').showModal();
+
+  $('catalogDialogContent').querySelectorAll('[data-play-chord]').forEach(b=>
+    b.addEventListener('click',()=>playVoicing(voicings[Number(b.dataset.playChord)].frets,false))
+  );
+
+  $('catalogDialogContent').querySelectorAll('[data-play-tones]').forEach(b=>
+    b.addEventListener('click',()=>playVoicing(voicings[Number(b.dataset.playTones)].frets,true))
+  );
+}
+
+
+/* =========================================================
+   Web Audio APIによる簡易プラック音
+========================================================= */
+
+function playVoicing(frets,arpeggio=false) {
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+
+  if(!AudioContextClass) {
+    alert('このブラウザは音声再生に対応していません。');
+    return;
+  }
+
+  if(!audioContext) audioContext=new AudioContextClass();
+  if(audioContext.state==='suspended') audioContext.resume();
+
+  const notes=frets.map((f,i)=>f>=0?OPEN_MIDI[i]+f:null).filter(n=>n!==null);
+  if(!notes.length) return;
+
+  const now=audioContext.currentTime;
+
+  notes.forEach((midi,index)=>{
+    const start=now+(arpeggio?index*.23:((5-index)*.018));
+
+    const osc=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    const filter=audioContext.createBiquadFilter();
+
+    osc.type='triangle';
+    osc.frequency.value=440*Math.pow(2,(midi-69)/12);
+
+    filter.type='lowpass';
+    filter.frequency.setValueAtTime(2200,start);
+    filter.frequency.exponentialRampToValueAtTime(650,start+.45);
+
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(.16,start+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.75);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioContext.destination);
+
+    osc.start(start);
+    osc.stop(start+.78);
+  });
+}
+
+
+/* =========================================================
+   履歴表示・JSON
+========================================================= */
+
+function renderHistory() {
+  $('historyTotal').textContent=history.length;
+
+  const answered=history.reduce((n,r)=>n+r.answered,0);
+  const correct=history.reduce((n,r)=>n+r.correct,0);
+
+  $('historyAccuracy').textContent=answered?`${Math.round(correct/answered*100)}%`:'—';
+  $('historyCorrect').textContent=correct;
+
+  $('historyRows').innerHTML=history.length
+    ? history.map(r=>`
+        <tr>
+          <td>${new Date(r.date).toLocaleString('ja-JP')}</td>
+          <td>${escapeHtml(r.mode)}</td>
+          <td>${r.correct}/${r.answered}</td>
+          <td>${r.accuracy}%</td>
+          <td>${formatTime(r.duration)}</td>
+          <td><button class="btn danger small" data-delete="${escapeHtml(r.id)}">削除</button></td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="6">履歴はまだありません。</td></tr>';
+
+  $('historyRows').querySelectorAll('[data-delete]').forEach(b=>
+    b.addEventListener('click',()=>{
+      history=history.filter(r=>r.id!==b.dataset.delete);
+      saveHistory();
+      renderHistory();
+    })
+  );
+}
+
+function exportHistory() {
+  const payload={
+    app:'6弦ギター コード学習',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    history
+  };
+
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+
+  a.href=url;
+  a.download=`${date}-6stringGuitar.json`;
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+function importHistory(file) {
+  const reader=new FileReader();
+
+  reader.onload=()=>{
+    try {
+      const data=JSON.parse(reader.result);
+      const incoming=Array.isArray(data)?data:data.history;
+
+      if(!Array.isArray(incoming)) throw new Error('履歴データが見つかりません');
+
+      if(!confirm(`現在の履歴 ${history.length} 件を置き換えて、読み込んだ ${incoming.length} 件を保存します。よろしいですか？`)) return;
+
+      history=incoming.filter(x=>x&&typeof x==='object'&&typeof x.id==='string').slice(0,100);
+      saveHistory();
+      renderHistory();
+      alert('履歴を読み込みました。');
+    } catch(e) {
+      alert(`読み込みに失敗しました：${e.message}`);
+    }
+  };
+
+  reader.readAsText(file);
+}
+
+
+/* =========================================================
+   イベント
+========================================================= */
+
+populateFilters();
+
+const savedSettings=loadSettings();
+
+if(savedSettings.theme==='light') {
+  theme='light';
+  document.body.classList.add('light');
+  $('themeToggle').textContent='☾ ダーク表示';
+}
+
+$('themeToggle').addEventListener('click',()=>{
+  theme=theme==='dark'?'light':'dark';
+  document.body.classList.toggle('light',theme==='light');
+
+  $('themeToggle').textContent=theme==='dark'?'☀ ライト表示':'☾ ダーク表示';
+  saveSettings();
+});
+
+document.querySelectorAll('.tab').forEach(b=>
+  b.addEventListener('click',()=>setTab(b.dataset.tab))
+);
+
+$('playMode').addEventListener('change',()=>{
+  const timed=$('playMode').value==='timed';
+
+  $('limitWrap').innerHTML=timed
+    ? '<label>制限時間<select id="limitValue"><option>30</option><option>60</option><option>120</option><option>180</option></select></label>'
+    : '<label>問題数<select id="limitValue"><option>10</option><option>20</option><option>30</option><option>50</option><option>100</option></select></label>';
+});
+
+$('startBtn').addEventListener('click',startSession);
+
+$('endBtn').addEventListener('click',()=>{
+  if(confirm('ここまでの結果を保存して終了しますか？')) finishSession();
+});
+
+$('nextBtn').addEventListener('click',()=>nextQuestion());
+$('submitBuildBtn').addEventListener('click',submitBuild);
+
+document.querySelectorAll('#stringStateButtons .state-btn').forEach(b=>
+  b.addEventListener('click',()=>setStringState(b.dataset.state))
+);
+
+$('resetBoardBtn').addEventListener('click',()=>{
+  answerFrets=Array(6).fill(0);
+  answerBarres=[];
+  pendingBarre=null;
+  selectedState='press';
+
+  $('answerHint').textContent='各弦の状態を選択。押弦位置は指板上をクリックします。';
+  updateBuilder();
+});
+
+updateFretRange();
+
+$('catalogFamily').addEventListener('change',renderCatalog);
+$('catalogRoot').addEventListener('change',renderCatalog);
+
+$('closeCatalogDialog').addEventListener('click',()=> $('catalogDialog').close());
+
+$('catalogDialog').addEventListener('click',event=>{
+  if(event.target===$('catalogDialog')) $('catalogDialog').close();
+});
+
+$('deleteHistoryBtn').addEventListener('click',()=>{
+  if(confirm('保存されている学習履歴をすべて削除します。よろしいですか？')) {
+    history=[];
+    saveHistory();
+    renderHistory();
+  }
+});
+
+$('exportBtn').addEventListener('click',exportHistory);
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+
+$('importFile').addEventListener('change',e=>{
+  if(e.target.files[0]) importHistory(e.target.files[0]);
+  e.target.value='';
+});
+
+
+/* =========================================================
+   初期表示
+========================================================= */
+
+renderCatalog();
+renderHistory();
+
+
+/* =========================================================
+   ダイアグラムの向き切り替え
+========================================================= */
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-diagram-toggle]');
+  if(!button) return;
+
+  const widget=button.closest('.diagram-widget');
+
+  const next=widget.dataset.orientation==='vertical'
+    ? 'horizontal'
+    : 'vertical';
+
+  const frets=widget.dataset.frets.split(',').map(Number);
+
+  const barres=JSON.parse(
+    decodeURIComponent(widget.dataset.barres||'%5B%5D')
+  );
+
+  widget.outerHTML=renderDiagram(frets,next,barres);
+});
+
+
+/* =========================================================
+   データ確認用ログ
+========================================================= */
+
+console.info(`コードデータ登録数：${registeredChordCount} / 144`);
+console.info(`押さえ方登録数：${registeredVoicingCount}`);
+console.info(`コードデータ検証失敗数：${invalidChordCount}`);
+console.info(`押さえ方検証失敗数：${invalidVoicingCount}`);
+console.info('有効なコードデータ：',CHORDS.map(chord=>chord.label));
+
+</script>
+</body>
+</html>

@@ -172,7 +172,7 @@ code { color: #c7d2fe; font-family: ui-monospace, SFMono-Regular, Menlo, monospa
       <div class="eyebrow">Welcome to your game shelf</div>
       <h1>遊びたいときに、<br>サクッと遊ぼう。</h1>
       <p class="intro">気軽に遊べるミニゲームをひとまとめにしたゲームコレクション。<br>好きなゲームを選んで楽しもう。</p>
-      <a class="about-link" href="./about/index.html">本サイト、TEAM_1170について →</a>
+      <a class="about-link" href="./about/">本サイト、TEAM_1170について →</a>
 
       <section class="event-entry" id="event-entry" hidden>
         <a class="event-banner" id="event-banner" href="#">
@@ -300,6 +300,11 @@ const eventFilter = document.getElementById("event-filter");
 const aiFilter = document.getElementById("ai-filter");
 const searchResult = document.getElementById("search-result");
 
+// 配列(または文字列)を配列に正規化
+function toArray(value) {
+  if (Array.isArray(value)) return value.filter(Boolean);
+  return value ? [value] : [];
+}
 // 選択肢の生成
 function addFilterOptions(select, values) {
   [...new Set(values.filter(Boolean))]
@@ -314,9 +319,9 @@ function addFilterOptions(select, values) {
 
 addFilterOptions(genreFilter, visibleGames.map(game => game.genre));
 addFilterOptions(eventFilter, visibleGames.map(game => game.event));
-addFilterOptions(aiFilter, visibleGames.map(game => game.ai));
+addFilterOptions(aiFilter, visibleGames.flatMap(game => toArray(game.ai)));
 
-if (visibleGames.some(game => !game.ai)) {
+if (visibleGames.some(game => toArray(game.ai).length === 0)) {
   const option = document.createElement("option");
   option.value = "__unset__";
   option.textContent = "未設定";
@@ -396,7 +401,7 @@ function createGameCard(game) {
 
   const author = document.createElement("p");
   author.className = "game-author";
-  author.textContent = `制作：${game.author}`;
+  author.textContent = `制作：${toArray(game.author).join("、") || "未設定"}`;
 
   const meta = document.createElement("div");
   meta.className = "card-meta";
@@ -405,11 +410,15 @@ function createGameCard(game) {
   genre.className = "game-genre";
   genre.textContent = game.genre || "未設定";
 
-  const ai = document.createElement("span");
-  ai.className = "game-ai";
-  ai.textContent = `AI：${game.ai || "未設定"}`;
+  meta.append(genre);
 
-  meta.append(genre, ai);
+  const aiList = toArray(game.ai);
+  (aiList.length ? aiList : ["未設定"]).forEach(name => {
+    const ai = document.createElement("span");
+    ai.className = "game-ai";
+    ai.textContent = `AI：${name}`;
+    meta.append(ai);
+  });
 
   if (game.event) {
     const eventLabel = document.createElement("span");
@@ -440,14 +449,16 @@ function renderGames() {
 
   const filteredGames = visibleGames.filter(game => {
     const searchableText = [
-      game.title, game.description, game.author, game.event
+      game.title, game.description, ...toArray(game.author), game.event
     ].filter(Boolean).join(" ").toLowerCase();
 
     const matchesKeyword = searchableText.includes(keyword);
     const matchesGenre = !selectedGenre || game.genre === selectedGenre;
     const matchesEvent = !selectedEvent || game.event === selectedEvent;
     const matchesAi = !selectedAi ||
-      (selectedAi === "__unset__" ? !game.ai : game.ai === selectedAi);
+      (selectedAi === "__unset__"
+        ? toArray(game.ai).length === 0
+        : toArray(game.ai).includes(selectedAi));
 
     return matchesKeyword && matchesGenre && matchesEvent && matchesAi;
   });

@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ギターコードデータ作成ツール</title>
+<style>
+/* 基本設定 */
+:root { color-scheme: dark; --bg: #111827; --panel: #1f2937; --panel2: #273449; --border: #374151; --text: #f3f4f6; --muted: #9ca3af; --accent: #60a5fa; --good: #34d399; --bad: #f87171; --warning: #fbbf24; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+.container { width: min(1100px, 100%); margin: auto; }
+header { margin-bottom: 22px; }
+h1 { font-size: 24px; margin: 0 0 8px; }
+h2 { font-size: 19px; margin: 0 0 15px; }
+h3 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+/* パネル・レイアウト */
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.space-between { justify-content: space-between; }
+
+/* 入力・ボタン */
+input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 7px; background: #111827; color: var(--text); }
+button { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 7px; padding: 9px 13px; }
+button:hover { filter: brightness(1.15); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.btn-primary { background: #2563eb; border-color: #2563eb; }
+.btn-good { background: #047857; border-color: #047857; }
+.btn-danger { background: #991b1b; border-color: #991b1b; }
+.btn-small { padding: 6px 9px; font-size: 12px; }
+.hidden { display: none !important; }
+
+/* 弦の状態ボタン */
+.state-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.state-btn.active { background: #2563eb; border-color: #60a5fa; outline: 2px solid #60a5fa; }
+.state-btn[data-state="mute"] { color: #fca5a5; }
+.state-btn[data-state="open"] { color: #86efac; }
+.state-btn[data-state="press"] { color: #93c5fd; }
+.state-btn[data-state="barre"] { color: #fbbf24; }
+
+/* 指板 */
+.board-scroll { width: 100%; overflow-x: auto; padding-bottom: 8px; }
+.fretboard { min-width: 700px; width: 100%; }
+.fret-numbers, .string-row { display: grid; grid-template-columns: 65px repeat(15, minmax(36px, 1fr)); min-height: 42px; }
+.fret-numbers { align-items: center; text-align: center; color: var(--muted); font-size: 12px; }
+.string-row { position: relative; align-items: stretch; }
+.string-row::after { content: ""; position: absolute; left: 65px; right: 0; top: 50%; height: 2px; background: #9ca3af; pointer-events: none; z-index: 0; }
+.string-label { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 3px; background: transparent; border: 0; font-size: 12px; white-space: nowrap; }
+.string-label .mute-mark { color: #f87171; }
+.string-label .open-mark { color: #34d399; }
+.fret-cell { position: relative; z-index: 1; min-width: 0; padding: 0; border: 0; border-right: 2px solid #6b7280; border-radius: 0; background: transparent; overflow: visible; }
+.fret-cell:first-of-type { border-left: 5px solid #d1d5db; }
+.fret-cell.selected::before { content: ""; position: absolute; top: 50%; left: 50%; width: 17px; height: 17px; border-radius: 50%; transform: translate(-50%, -50%); background: #60a5fa; box-shadow: 0 0 0 2px #dbeafe; z-index: 4; }
+.fret-cell:hover { background: #ffffff18; }
+.fret-cell.barre-cell { overflow: visible; }
+.fret-cell.barre-pending { background: #34d39922; outline: 2px solid var(--good); outline-offset: -3px; }
+
+/* 指板上のセーハー */
+.fret-cell .barre-line { position: absolute; z-index: 3; left: 50%; top: -50%; bottom: -50%; width: 5px; transform: translateX(-50%); background: var(--accent); border-radius: 999px; pointer-events: none; }
+.fret-cell .barre-line.barre-line-start { top: 50%; }
+.fret-cell .barre-line.barre-line-end { bottom: 50%; }
+.fret-cell .barre-point { position: absolute; z-index: 5; left: 50%; top: 50%; width: 13px; height: 13px; transform: translate(-50%, -50%); border: 2px solid #071522; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px #bfdbfe, 0 1px 4px #000a; pointer-events: none; }
+.fret-cell .barre-point-pending { width: 15px; height: 15px; background: var(--good); border-color: #10251b; box-shadow: 0 0 0 2px var(--good), 0 1px 5px #000b; }
+
+/* コードダイアグラム */
+.diagram-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 8px;
+}
+
+.diagram {
+  display: grid;
+  grid-template-columns: 70px repeat(5, minmax(45px, 1fr));
+  width: 100%;
+  min-width: 300px;
+  max-width: 500px;
+  margin: auto;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+/* 6列以上のダイアグラム */
+.diagram.diagram-wide {
+  width: max-content;
+  min-width: 0;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.dcell { position: relative; min-height: 36px; background: var(--panel2); display: flex; align-items: center; justify-content: center; font-size: 12px; overflow: visible; }
+.dcell.heading { color: var(--muted); }
+.dcell .dot { position: relative; z-index: 4; color: #60a5fa; font-size: 22px; line-height: 1; }
+.dcell .open { color: #34d399; font-size: 19px; }
+.dcell .mute { color: #f87171; font-size: 19px; }
+
+/* ダイアグラム上のセーハー */
+.diagram .barre-line { position: absolute; z-index: 2; left: 50%; top: -50%; bottom: -50%; width: 5px; transform: translateX(-50%); background: var(--accent); border-radius: 999px; pointer-events: none; }
+.diagram .barre-line.barre-line-start { top: 50%; }
+.diagram .barre-line.barre-line-end { bottom: 50%; }
+.diagram .barre-point { position: absolute; z-index: 5; width: 12px; height: 12px; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 2px solid #071522; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px #bfdbfe, 0 1px 4px #0009; pointer-events: none; }
+.preview-caption { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* セーハー情報 */
+.barre-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.barre-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel2); color: var(--text); font-size: 12px; }
+.barre-chip strong { color: var(--accent); }
+.barre-pending-text { color: var(--good); font-weight: 700; }
+
+/* 状態表示 */
+.status { padding: 10px 12px; border-radius: 7px; font-size: 13px; margin-top: 12px; }
+.status.good { background: #064e3b; color: #a7f3d0; }
+.status.bad { background: #7f1d1d; color: #fecaca; }
+.status.warning { background: #78350f; color: #fde68a; }
+.status.neutral { background: #374151; color: #d1d5db; }
+
+/* 登録済みリスト */
+.register-list { display: grid; gap: 12px; }
+.register-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--panel2); border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
+.register-title { font-weight: 700; }
+.register-sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.7; }
+.register-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.voicing-list { display: grid; gap: 8px; margin-top: 10px; }
+.voicing-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; background: #111827; border: 1px solid var(--border); border-radius: 8px; }
+.voicing-item.main { border-color: #60a5fa; }
+.voicing-name { font-size: 13px; font-weight: 700; }
+.voicing-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+/* JSON */
+.output-area { min-height: 240px; resize: vertical; font-family: monospace; font-size: 12px; line-height: 1.6; white-space: pre; }
+.json-input { min-height: 220px; resize: vertical; font-family: monospace; font-size: 12px; line-height: 1.6; white-space: pre; }
+
+/* 登録状況 */
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { background: var(--panel2); padding: 12px; border-radius: 8px; text-align: center; }
+.stat strong { display: block; font-size: 22px; }
+.stat span { color: var(--muted); font-size: 12px; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+
+/* スマートフォン対応 */
+@media (max-width: 650px) {
+  body { padding: 12px; }
+  .panel { padding: 13px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .register-item, .voicing-item { grid-template-columns: 1fr; }
+  .register-actions button, .voicing-actions button { flex: 1; }
+  h1 { font-size: 21px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>ギターコードデータ作成ツール</h1>
+  <p class="muted">コードフォームを複数登録し、ゲーム用JSONデータを作成します。</p>
+</header>
+
+<section class="panel">
+  <h2>登録状況</h2>
+  <div class="stat-grid">
+    <div class="stat"><strong id="totalCount">0</strong><span>登録コード数</span></div>
+    <div class="stat"><strong id="validCount">0</strong><span>登録フォーム数</span></div>
+    <div class="stat"><strong id="missingCount">144</strong><span>未登録コード数</span></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>コード登録</h2>
+
+  <div class="grid2">
+    <div class="field">
+      <label for="rootSelect">ルート音</label>
+      <select id="rootSelect"></select>
+    </div>
+    <div class="field">
+      <label for="familySelect">コード種類</label>
+      <select id="familySelect"></select>
+    </div>
+  </div>
+
+  <div style="margin-top:18px">
+    <h3>弦の状態を選択</h3>
+    <div class="state-buttons" id="stateButtons">
+      <button type="button" class="state-btn" data-state="open">○ 開放</button>
+      <button type="button" class="state-btn active" data-state="press">● 押弦</button>
+      <button type="button" class="state-btn" data-state="mute">× ミュート</button>
+      <button type="button" class="state-btn" data-state="barre">━ セーハー</button>
+    </div>
+    <p class="muted">
+      開放・ミュート・押弦を選択して指板をタップしてください。<br>
+      セーハーは、同じフレットの開始弦と終着弦を順番にタップします。最初にタップしたフレットがセーハーのフレットになります。<br>
+      弦番号をタップすると、その弦を開放弦にできます。
+    </p>
+  </div>
+
+  <div class="board-scroll">
+    <div class="fretboard" id="fretboard"></div>
+  </div>
+
+  <div class="row" style="margin-top:14px">
+    <button type="button" id="resetBtn">全弦を開放に戻す</button>
+    <button type="button" class="btn-primary" id="registerBtn">フォームを追加</button>
+    <button type="button" id="cancelEditBtn" class="hidden">編集をキャンセル</button>
+  </div>
+
+  <div id="validationStatus" class="status neutral">コードを選択して押さえ方を入力してください。</div>
+
+  <hr>
+  <h3>現在の押さえ方</h3>
+  <div class="diagram-wrap" id="preview"></div>
+  <p class="muted" id="fretText">6弦 → 1弦：0 - 0 - 0 - 0 - 0 - 0</p>
+  <div id="barrePreviewList" class="barre-list"></div>
+  <p class="muted" id="editStatus">新しいフォームを登録できます。</p>
+</section>
+
+<section class="panel">
+  <h2>JSON出力</h2>
+  <p class="muted">
+    ゲーム側のVOICING_DATAに対応したJSONを出力します。
+    各コードの最初のフォームがメインフォームになります。
+  </p>
+
+  <div class="row" style="margin-bottom:12px">
+    <button type="button" class="btn-primary" id="generateBtn">JSONを生成</button>
+    <button type="button" class="btn-good" id="copyBtn">JSONをコピー</button>
+    <button type="button" id="downloadBtn">JSONをダウンロード</button>
+  </div>
+
+  <textarea id="jsonOutput" class="output-area" spellcheck="false" placeholder="ここにJSONが出力されます。"></textarea>
+
+  <hr>
+  <h3>JSON読み込み</h3>
+  <p class="muted">
+    JSONを直接貼り付けるか、JSONファイルを選択して読み込めます。
+    同じコードIDが存在する場合は、読み込み方法に応じて置き換えます。
+  </p>
+
+  <div class="field">
+    <label for="jsonInput">JSONを貼り付け</label>
+    <textarea id="jsonInput" class="json-input" spellcheck="false" placeholder='{
+  "0-maj": [
+    {
+      "frets": [-1, 3, 2, 0, 1, 0],
+      "barres": []
+    }
+  ],
+  "0-min": [
+    {
+      "frets": [-1, 3, 5, 5, 4, 3],
+      "barres": [
+        { "fret": 3, "from": 1, "to": 5 }
+      ]
+    }
+  ]
+}'></textarea>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <button type="button" class="btn-primary" id="importTextBtn">貼り付けたJSONを読み込む</button>
+    <button type="button" id="clearInputBtn">入力欄をクリア</button>
+  </div>
+
+  <hr>
+  <h3>JSONファイルから読み込み</h3>
+  <div class="row">
+    <input type="file" id="jsonFile" accept=".json,application/json">
+    <button type="button" id="importFileBtn">ファイルを読み込む</button>
+  </div>
+
+  <hr>
+  <h3>読み込み方法</h3>
+  <div class="row">
+    <label><input type="radio" name="importMode" value="merge" checked style="width:auto"> 既存データに追加・上書き</label>
+    <label><input type="radio" name="importMode" value="replace" style="width:auto"> 既存データをすべて置き換え</label>
+  </div>
+
+  <div id="importStatus" class="status neutral hidden"></div>
+</section>
+
+<section class="panel">
+  <div class="row space-between">
+    <h2>登録済みコード</h2>
+    <button type="button" class="btn-danger btn-small" id="clearAllBtn">全削除</button>
+  </div>
+
+  <div class="grid2" style="margin-bottom:14px">
+    <div class="field">
+      <label for="listRootFilter">ルート音で絞り込み</label>
+      <select id="listRootFilter"><option value="all">すべて</option></select>
+    </div>
+    <div class="field">
+      <label for="listFamilyFilter">コード種類で絞り込み</label>
+      <select id="listFamilyFilter"><option value="all">すべて</option></select>
+    </div>
+  </div>
+
+  <div id="registerList" class="register-list">
+    <p class="muted">まだコードが登録されていません。</p>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>データ形式について</h2>
+  <p class="muted">
+    ゲーム側のVOICING_DATAと同じ形式です。
+    配列の先頭がメインフォーム、2番目以降がサブフォームです。
+  </p>
+
+  <pre style="white-space:pre-wrap;background:#111827;padding:12px;border-radius:7px;font-size:12px">{
+  "0-maj": [
+    {
+      "frets": [-1, 3, 2, 0, 1, 0],
+      "barres": []
+    }
+  ],
+  "0-min": [
+    {
+      "frets": [-1, 3, 5, 5, 4, 3],
+      "barres": [
+        { "fret": 3, "from": 1, "to": 5 }
+      ]
+    }
+  ]
+}</pre>
+
+  <p class="muted">
+    IDは「ルート音の半音番号-コード種類ID」です。<br>
+    fretsは6弦から1弦の順番です。-1はミュート、0は開放弦、1以上はフレット番号です。<br>
+    barresはセーハー情報です。fretはセーハーするフレット、fromは開始弦、toは終着弦です。弦番号は1弦〜6弦で指定します。
+  </p>
+</section>
+
+</div>
+
+<script>
+'use strict';
+
+/* =========================================================
+   コード定義
+========================================================= */
+
+const ROOTS = [
+  {name:'C',pc:0},
+  {name:'C# / D♭',pc:1},
+  {name:'D',pc:2},
+  {name:'E♭ / D#',pc:3},
+  {name:'E',pc:4},
+  {name:'F',pc:5},
+  {name:'F# / G♭',pc:6},
+  {name:'G',pc:7},
+  {name:'A♭ / G#',pc:8},
+  {name:'A',pc:9},
+  {name:'B♭ / A#',pc:10},
+  {name:'B',pc:11}
+];
+
+const FAMILIES = [
+  {id:'maj',suffix:'',ja:'メジャー'},
+  {id:'min',suffix:'m',ja:'マイナー'},
+  {id:'7',suffix:'7',ja:'セブンス'},
+  {id:'maj7',suffix:'maj7',ja:'メジャーセブンス'},
+  {id:'min7',suffix:'m7',ja:'マイナーセブンス'},
+  {id:'dim',suffix:'dim',ja:'ディミニッシュ'},
+  {id:'m7b5',suffix:'m7♭5',ja:'マイナーセブン・フラットファイブ'},
+  {id:'aug',suffix:'aug',ja:'オーギュメント'},
+  {id:'7sus4',suffix:'7sus4',ja:'セブンス・サスフォー'},
+  {id:'sus4',suffix:'sus4',ja:'サスフォー'},
+  {id:'6',suffix:'6',ja:'シックス'},
+  {id:'add9',suffix:'add9',ja:'アドナインス'}
+];
+
+const STORAGE_KEY='guitarChordDataEditor.v3';
+
+/* =========================================================
+   状態
+========================================================= */
+
+let registeredData={};
+let answerFrets=Array(6).fill(0);
+let answerBarres=[];
+let selectedState='press';
+
+let pendingBarre=null;
+let editingId=null;
+let editingIndex=null;
+
+const $=id=>document.getElementById(id);
+
+/* =========================================================
+   基本情報
+========================================================= */
+
+function getChordId(rootPc,familyId){
+  return `${rootPc}-${familyId}`;
+}
+
+function getChordLabel(root,family){
+  return root.name.split(' / ')[0]+family.suffix;
+}
+
+function getChordInfo(id){
+  const match=String(id).match(/^(\d+)-(.+)$/);
+  if(!match)return null;
+
+  const rootPc=Number(match[1]);
+  const familyId=match[2];
+
+  const root=ROOTS.find(r=>r.pc===rootPc);
+  const family=FAMILIES.find(f=>f.id===familyId);
+
+  if(!root||!family)return null;
+
+  return {
+    id,
+    root,
+    family,
+    label:getChordLabel(root,family)
+  };
+}
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[char]);
+}
+
+function cloneVoicing(voicing){
+  return {
+    frets:voicing.frets.slice(),
+    barres:voicing.barres.map(barre=>({...barre}))
+  };
+}
+
+function normalizeVoicing(value){
+  // 旧形式：[-1, 3, 2, 0, 1, 0]
+  if(Array.isArray(value)){
+    return {
+      frets:value.slice(),
+      barres:[]
+    };
+  }
+
+  // 新形式：{ frets: [...], barres: [...] }
+  if(value&&typeof value==='object'&&Array.isArray(value.frets)){
+    return {
+      frets:value.frets.slice(),
+      barres:Array.isArray(value.barres)
+        ?value.barres.map(barre=>({...barre}))
+        :[]
+    };
+  }
+
+  return null;
+}
+
+/* =========================================================
+   初期化
+========================================================= */
+
+function initialize(){
+  ROOTS.forEach(root=>{
+    $('rootSelect').insertAdjacentHTML(
+      'beforeend',
+      `<option value="${root.pc}">${root.name}</option>`
+    );
+
+    $('listRootFilter').insertAdjacentHTML(
+      'beforeend',
+      `<option value="${root.pc}">${root.name}</option>`
+    );
+  });
+
+  FAMILIES.forEach(family=>{
+    const label=`${family.ja}（${family.suffix||'Maj'}）`;
+
+    $('familySelect').insertAdjacentHTML(
+      'beforeend',
+      `<option value="${family.id}">${label}</option>`
+    );
+
+    $('listFamilyFilter').insertAdjacentHTML(
+      'beforeend',
+      `<option value="${family.id}">${label}</option>`
+    );
+  });
+
+  loadLocalData();
+  renderBoard();
+  renderPreview();
+  renderList();
+  updateStats();
+  updateStateButtons();
+  updateValidation();
+}
+
+/* =========================================================
+   ローカル保存
+========================================================= */
+
+function saveLocalData(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(registeredData));
+  }catch(e){
+    console.warn('ローカル保存に失敗しました。',e);
+  }
+}
+
+function loadLocalData(){
+  try{
+    let saved=localStorage.getItem(STORAGE_KEY);
+
+    // 旧バージョンからの移行
+    if(!saved){
+      saved=localStorage.getItem('guitarChordDataEditor.v2');
+    }
+
+    if(!saved){
+      saved=localStorage.getItem('guitarChordDataEditor.v1');
+    }
+
+    if(!saved)return;
+
+    const oldData=JSON.parse(saved);
+    registeredData=normalizeVoicings(oldData);
+    saveLocalData();
+
+  }catch(e){
+    console.warn('保存データを読み込めませんでした。',e);
+    registeredData={};
+  }
+}
+
+/* =========================================================
+   データ形式の正規化
+========================================================= */
+
+function normalizeVoicings(data){
+  const result={};
+
+  if(!data||typeof data!=='object'||Array.isArray(data)){
+    return result;
+  }
+
+  Object.entries(data).forEach(([id,value])=>{
+    if(!getChordInfo(id)||!Array.isArray(value))return;
+
+    const forms=[];
+
+    value.forEach(item=>{
+      const voicing=normalizeVoicing(item);
+
+      if(voicing&&validateVoicing(id,voicing).valid){
+        forms.push(cloneVoicing(voicing));
+      }
+    });
+
+    if(forms.length)result[id]=forms;
+  });
+
+  return result;
+}
+
+/* =========================================================
+   押さえ方の検証
+========================================================= */
+
+function validateVoicing(id,voicing){
+  if(!getChordInfo(id)){
+    return {valid:false,message:'コードIDが不正です。'};
+  }
+
+  if(!voicing||!Array.isArray(voicing.frets)||voicing.frets.length!==6){
+    return {valid:false,message:'押さえ方は6個の数値で指定してください。'};
+  }
+
+  if(voicing.frets.some(f=>
+    !Number.isInteger(f)||f < -1||f > 15
+  )){
+    return {valid:false,message:'フレット番号は-1〜15の整数で指定してください。'};
+  }
+
+  if(voicing.frets.every(f=>f===-1)){
+    return {valid:false,message:'すべての弦がミュートされています。'};
+  }
+
+  if(!Array.isArray(voicing.barres)){
+    return {valid:false,message:'セーハー情報の形式が不正です。'};
+  }
+
+  for(const barre of voicing.barres){
+    if(
+      !barre||
+      !Number.isInteger(barre.fret)||
+      !Number.isInteger(barre.from)||
+      !Number.isInteger(barre.to)||
+      barre.fret<1||
+      barre.fret>15||
+      barre.from<1||
+      barre.to>6||
+      barre.from>=barre.to
+    ){
+      return {
+        valid:false,
+        message:'セーハー情報が不正です。フレットは1〜15、弦番号は1〜6で指定してください。'
+      };
+    }
+  }
+
+  return {valid:true,message:'登録可能な押さえ方です。'};
+}
+
+/* =========================================================
+   セーハー処理
+========================================================= */
+
+function syncBarreFrets(){
+  // セーハー範囲の弦を、指定されたフレットに設定する
+  answerBarres.forEach(barre=>{
+    for(let stringNumber=barre.from;stringNumber<=barre.to;stringNumber++){
+      const stringIndex=6-stringNumber;
+      answerFrets[stringIndex]=barre.fret;
+    }
+  });
+}
+
+function handleBarreTap(stringIndex,stringNumber,fret){
+  if(!pendingBarre){
+    pendingBarre={
+      stringIndex,
+      stringNumber,
+      fret
+    };
+
+    renderBoard();
+    renderPreview();
+    updateValidation();
+    return;
+  }
+
+  // 同じ弦を選び直した場合は開始点を更新
+  if(pendingBarre.stringNumber===stringNumber){
+    pendingBarre={
+      stringIndex,
+      stringNumber,
+      fret
+    };
+
+    renderBoard();
+    renderPreview();
+    updateValidation();
+    return;
+  }
+
+  const from=Math.min(pendingBarre.stringNumber,stringNumber);
+  const to=Math.max(pendingBarre.stringNumber,stringNumber);
+  const barreFret=pendingBarre.fret;
+
+  const existingIndex=answerBarres.findIndex(barre=>
+    barre.fret===barreFret&&
+    barre.from===from&&
+    barre.to===to
+  );
+
+  if(existingIndex>=0){
+    answerBarres.splice(existingIndex,1);
+  }else{
+    answerBarres.push({
+      fret:barreFret,
+      from,
+      to
+    });
+
+    syncBarreFrets();
+  }
+
+  pendingBarre=null;
+
+  renderBoard();
+  renderPreview();
+  updateValidation();
+}
+
+/* =========================================================
+   指板描画
+========================================================= */
+
+function getFretboardBarreMarkup(stringNumber,fret){
+  const matching=answerBarres.filter(barre=>
+    barre.fret===fret&&
+    stringNumber>=barre.from&&
+    stringNumber<=barre.to
+  );
+
+  let html='';
+
+  matching.forEach(barre=>{
+    const isStart=stringNumber===barre.from;
+    const isEnd=stringNumber===barre.to;
+
+    let lineClass='barre-line';
+
+    if(isStart)lineClass+=' barre-line-start';
+    if(isEnd)lineClass+=' barre-line-end';
+
+    html+=`<span class="${lineClass}"></span>`;
+
+    if(isStart||isEnd){
+      html+='<span class="barre-point"></span>';
+    }
+  });
+
+  if(
+    pendingBarre&&
+    pendingBarre.stringNumber===stringNumber&&
+    pendingBarre.fret===fret
+  ){
+    html+='<span class="barre-point barre-point-pending"></span>';
+  }
+
+  return html;
+}
+
+function renderBoard(){
+  const target=$('fretboard');
+
+  let html='<div class="fret-numbers"><span></span>';
+
+  for(let fret=1;fret<=15;fret++){
+    html+=`<span>${fret}</span>`;
+  }
+
+  html+='</div>';
+
+  // 上から1弦 → 6弦
+  for(let s=5;s>=0;s--){
+    const stringNumber=6-s;
+
+    const muteMark=answerFrets[s]===-1?'×':'';
+    const openMark=answerFrets[s]===0?'○':'';
+
+    html+=`
+      <div class="string-row">
+        <button type="button" class="string-label" data-open-string="${s}">
+          <span class="mute-mark">${muteMark}</span>
+          <span class="open-mark">${openMark}</span>
+          <span>${stringNumber}弦</span>
+        </button>
+    `;
+
+    for(let fret=1;fret<=15;fret++){
+      const selected=answerFrets[s]===fret;
+      const barreMarkup=getFretboardBarreMarkup(stringNumber,fret);
+      const hasBarre=barreMarkup!==''?'barre-cell':'';
+      const isPending=pendingBarre&&pendingBarre.stringNumber===stringNumber&&pendingBarre.fret===fret;
+
+      html+=`
+        <button type="button"
+          class="fret-cell ${selected?'selected':''} ${hasBarre} ${isPending?'barre-pending':''}"
+          data-string="${s}" data-string-number="${stringNumber}" data-fret="${fret}"
+          aria-label="${stringNumber}弦 ${fret}フレット">
+          ${barreMarkup}
+        </button>
+      `;
+    }
+
+    html+='</div>';
+  }
+
+  target.innerHTML=html;
+
+  target.querySelectorAll('.fret-cell').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const stringIndex=Number(button.dataset.string);
+      const stringNumber=Number(button.dataset.stringNumber);
+      const fret=Number(button.dataset.fret);
+
+      if(selectedState==='barre'){
+        handleBarreTap(stringIndex,stringNumber,fret);
+        return;
+      }
+
+      // 通常の押弦ではセーハー情報を維持する
+      pendingBarre=null;
+
+      if(selectedState==='mute'){
+        answerFrets[stringIndex]=-1;
+      }else if(selectedState==='open'){
+        answerFrets[stringIndex]=0;
+      }else if(answerFrets[stringIndex]===fret){
+        answerFrets[stringIndex]=0;
+      }else{
+        answerFrets[stringIndex]=fret;
+      }
+
+      renderBoard();
+      renderPreview();
+      updateValidation();
+    });
+  });
+
+  target.querySelectorAll('[data-open-string]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const stringIndex=Number(button.dataset.openString);
+
+      // 開放弦への変更でもセーハー情報を維持する
+      pendingBarre=null;
+      answerFrets[stringIndex]=0;
+
+      renderBoard();
+      renderPreview();
+      updateValidation();
+    });
+  });
+}
+
+/* =========================================================
+   ダイアグラム描画
+========================================================= */
+
+function getDiagramBarreMarkup(stringNumber,fret,barres){
+  const matching=barres.filter(barre=>
+    barre.fret===fret&&
+    stringNumber>=barre.from&&
+    stringNumber<=barre.to
+  );
+
+  let html='';
+
+  matching.forEach(barre=>{
+    const isStart=stringNumber===barre.from;
+    const isEnd=stringNumber===barre.to;
+
+    let lineClass='barre-line';
+
+    if(isStart)lineClass+=' barre-line-start';
+    if(isEnd)lineClass+=' barre-line-end';
+
+    html+=`<span class="${lineClass}"></span>`;
+
+    if(isStart||isEnd){
+      html+='<span class="barre-point"></span>';
+    }
+  });
+
+  return html;
+}
+
+function renderDiagram(frets,barres=[]){
+  // 押弦位置とセーハー位置をまとめて取得
+  const positive=frets.filter(f=>f>0);
+  const barreFrets=barres.map(barre=>barre.fret);
+
+  const allFrets=[...positive,...barreFrets];
+
+  const minFret=allFrets.length?Math.min(...allFrets):1;
+  const maxFret=allFrets.length?Math.max(...allFrets):1;
+
+  // 5フレット以内なら通常表示。
+  // 5フレットより上だけのフォームなら、その位置から表示する。
+  const start=minFret>4?minFret:1;
+
+  // 必要な範囲が5列を超える場合は列数を拡張する
+  const end=Math.max(start+4,maxFret);
+  const fretCount=end-start+1;
+
+  // 6列以上の場合は横スクロール用の幅を設定
+  const isWide=fretCount>5;
+
+  const gridStyle=isWide
+    ?`grid-template-columns:70px repeat(${fretCount}, 45px);`
+    :'';
+
+  let html=`<div class="diagram ${isWide?'diagram-wide':''}" style="${gridStyle}">`;
+
+  // フレット番号
+  html+='<div class="dcell heading">弦</div>';
+
+  for(let fret=start;fret<=end;fret++){
+    html+=`<div class="dcell heading">${fret}</div>`;
+  }
+
+  // 上から1弦 → 6弦
+  for(let s=5;s>=0;s--){
+    const stringNumber=6-s;
+    let mark='';
+
+    if(frets[s]===-1){
+      mark='<span class="mute">×</span>';
+    }else if(frets[s]===0){
+      mark='<span class="open">○</span>';
+    }
+
+    html+=`<div class="dcell heading">${stringNumber}弦 ${mark}</div>`;
+
+    for(let fret=start;fret<=end;fret++){
+      const barreMarkup=getDiagramBarreMarkup(stringNumber,fret,barres);
+
+      html+=`
+        <div class="dcell">
+          ${barreMarkup}
+          ${frets[s]===fret?'<span class="dot">●</span>':''}
+        </div>
+      `;
+    }
+  }
+
+  html+='</div>';
+
+  html+=`
+    <div class="preview-caption">
+      上から1弦〜6弦 / 左から${start}〜${end}フレット
+    </div>
+  `;
+
+  return html;
+}
+
+function renderBarreList(barres){
+  if(!barres.length){
+    return '<span class="muted">セーハーなし</span>';
+  }
+
+  return barres.map(barre=>`
+    <span class="barre-chip">
+      <strong>${barre.fret}F</strong>
+      ${barre.from}弦〜${barre.to}弦
+    </span>
+  `).join('');
+}
+
+function renderPreview(){
+  $('preview').innerHTML=renderDiagram(answerFrets,answerBarres);
+
+  $('fretText').textContent=
+    '6弦 → 1弦：'+answerFrets.map(f=>f===-1?'×':f).join(' - ');
+
+  $('barrePreviewList').innerHTML=renderBarreList(answerBarres);
+
+  if(pendingBarre){
+    $('barrePreviewList').insertAdjacentHTML(
+      'beforeend',
+      `<span class="barre-chip barre-pending-text">${pendingBarre.fret}F / ${pendingBarre.stringNumber}弦から選択中</span>`
+    );
+  }
+}
+
+/* =========================================================
+   状態ボタン
+========================================================= */
+
+function updateStateButtons(){
+  document.querySelectorAll('.state-btn').forEach(button=>{
+    button.classList.toggle(
+      'active',
+      button.dataset.state===selectedState
+    );
+  });
+}
+
+document.querySelectorAll('.state-btn').forEach(button=>{
+  button.addEventListener('click',()=>{
+    selectedState=button.dataset.state;
+    updateStateButtons();
+
+    if(selectedState!=='barre'){
+      pendingBarre=null;
+      renderBoard();
+      renderPreview();
+      updateValidation();
+    }
+  });
+});
+
+/* =========================================================
+   検証表示
+========================================================= */
+
+function updateValidation(){
+  const id=getChordId(
+    Number($('rootSelect').value),
+    $('familySelect').value
+  );
+
+  const result=validateVoicing(id,{
+    frets:answerFrets,
+    barres:answerBarres
+  });
+
+  const target=$('validationStatus');
+
+  if(pendingBarre){
+    target.textContent=
+      `${pendingBarre.fret}フレットの${pendingBarre.stringNumber}弦を開始点にしました。終着弦を選択してください。`;
+    target.className='status warning';
+    return;
+  }
+
+  target.textContent=result.message;
+  target.className=`status ${result.valid?'good':'bad'}`;
+}
+
+/* =========================================================
+   フォーム登録
+========================================================= */
+
+function registerChord(){
+  const rootPc=Number($('rootSelect').value);
+  const familyId=$('familySelect').value;
+  const id=getChordId(rootPc,familyId);
+  const chord=getChordInfo(id);
+
+  if(!chord){
+    alert('コード情報が不正です。');
+    return;
+  }
+
+  if(pendingBarre){
+    alert('セーハーの終着弦が選択されていません。');
+    return;
+  }
+
+  const currentVoicing={
+    frets:answerFrets.slice(),
+    barres:answerBarres.map(barre=>({...barre}))
+  };
+
+  const validation=validateVoicing(id,currentVoicing);
+
+  if(!validation.valid){
+    alert('この押さえ方は登録できません。\n\n'+validation.message);
+    return;
+  }
+
+  if(!registeredData[id]){
+    registeredData[id]=[];
+  }
+
+  if(editingId!==null&&editingIndex!==null){
+    if(editingId!==id){
+      alert('編集中はコードの種類を変更できません。');
+      return;
+    }
+
+    registeredData[id][editingIndex]=cloneVoicing(currentVoicing);
+  }else{
+    const duplicate=registeredData[id].some(voicing=>
+      isSameVoicing(voicing,currentVoicing)
+    );
+
+    if(duplicate){
+      alert('同じ押さえ方はすでに登録されています。');
+      return;
+    }
+
+    registeredData[id].push(cloneVoicing(currentVoicing));
+  }
+
+  saveLocalData();
+  renderList();
+  updateStats();
+  resetEditMode();
+
+  $('editStatus').textContent='新しいフォームを登録できます。';
+  $('validationStatus').textContent=`${chord.label}のフォームを登録しました。`;
+  $('validationStatus').className='status good';
+
+  resetBoard();
+}
+
+function isSameVoicing(a,b){
+  if(!a||!b)return false;
+
+  const sameFrets=a.frets.length===b.frets.length&&
+    a.frets.every((f,i)=>f===b.frets[i]);
+
+  const normalizeBarres=barres=>barres
+    .map(barre=>`${barre.fret}-${barre.from}-${barre.to}`)
+    .sort();
+
+  const aBarres=normalizeBarres(a.barres||[]);
+  const bBarres=normalizeBarres(b.barres||[]);
+
+  const sameBarres=aBarres.length===bBarres.length&&
+    aBarres.every((value,index)=>value===bBarres[index]);
+
+  return sameFrets&&sameBarres;
+}
+
+/* =========================================================
+   フォーム編集
+========================================================= */
+
+function editVoicing(id,index){
+  const chord=getChordInfo(id);
+  const voicing=registeredData[id]?.[index];
+
+  if(!chord||!voicing)return;
+
+  $('rootSelect').value=chord.root.pc;
+  $('familySelect').value=chord.family.id;
+
+  answerFrets=voicing.frets.slice();
+  answerBarres=voicing.barres.map(barre=>({...barre}));
+  pendingBarre=null;
+
+  editingId=id;
+  editingIndex=index;
+
+  $('registerBtn').textContent='変更を保存';
+  $('cancelEditBtn').classList.remove('hidden');
+
+  $('editStatus').textContent=
+    `${chord.label}の${index===0?'メインフォーム':`サブフォーム ${index}`}を編集中`;
+
+  renderBoard();
+  renderPreview();
+  updateValidation();
+
+  window.scrollTo({
+    top:$('rootSelect').getBoundingClientRect().top+window.scrollY-20,
+    behavior:'smooth'
+  });
+}
+
+function resetEditMode(){
+  editingId=null;
+  editingIndex=null;
+
+  $('registerBtn').textContent='フォームを追加';
+  $('cancelEditBtn').classList.add('hidden');
+  $('editStatus').textContent='新しいフォームを登録できます。';
+}
+
+/* =========================================================
+   フォーム削除・並び替え
+========================================================= */
+
+function deleteVoicing(id,index){
+  const chord=getChordInfo(id);
+  const forms=registeredData[id];
+
+  if(!forms||!forms[index])return;
+
+  const label=index===0?'メインフォーム':`サブフォーム ${index}`;
+
+  if(!confirm(`${chord?.label||id}の${label}を削除しますか？`)){
+    return;
+  }
+
+  forms.splice(index,1);
+
+  if(!forms.length){
+    delete registeredData[id];
+  }
+
+  if(editingId===id&&editingIndex===index){
+    resetEditMode();
+    resetBoard();
+  }else if(editingId===id&&editingIndex>index){
+    editingIndex--;
+  }
+
+  saveLocalData();
+  renderList();
+  updateStats();
+}
+
+function moveVoicing(id,index,direction){
+  const forms=registeredData[id];
+
+  if(!forms)return;
+
+  const nextIndex=index+direction;
+
+  if(nextIndex<0||nextIndex>=forms.length)return;
+
+  [forms[index],forms[nextIndex]]=
+    [forms[nextIndex],forms[index]];
+
+  if(editingId===id){
+    if(editingIndex===index)editingIndex=nextIndex;
+    else if(editingIndex===nextIndex)editingIndex=index;
+  }
+
+  saveLocalData();
+  renderList();
+  updateStats();
+}
+
+/* =========================================================
+   ボード初期化
+========================================================= */
+
+function resetBoard(){
+  answerFrets=Array(6).fill(0);
+  answerBarres=[];
+  pendingBarre=null;
+
+  renderBoard();
+  renderPreview();
+  updateValidation();
+}
+
+/* =========================================================
+   登録リスト
+========================================================= */
+
+function renderList(){
+  const rootFilter=$('listRootFilter').value;
+  const familyFilter=$('listFamilyFilter').value;
+
+  const ids=Object.keys(registeredData).filter(id=>{
+    const chord=getChordInfo(id);
+
+    if(!chord)return false;
+
+    return (
+      (rootFilter==='all'||chord.root.pc===Number(rootFilter))&&
+      (familyFilter==='all'||chord.family.id===familyFilter)
+    );
+  });
+
+  ids.sort((a,b)=>{
+    const ca=getChordInfo(a);
+    const cb=getChordInfo(b);
+
+    if(ca.root.pc!==cb.root.pc)return ca.root.pc-cb.root.pc;
+
+    return FAMILIES.findIndex(f=>f.id===ca.family.id)-
+      FAMILIES.findIndex(f=>f.id===cb.family.id);
+  });
+
+  if(!ids.length){
+    $('registerList').innerHTML=
+      '<p class="muted">該当するコードはありません。</p>';
+    return;
+  }
+
+  $('registerList').innerHTML=ids.map(id=>{
+    const chord=getChordInfo(id);
+    const forms=registeredData[id];
+
+    const formsHtml=forms.map((voicing,index)=>{
+      const main=index===0;
+      const label=main?'メインフォーム':`サブフォーム ${index}`;
+      const frets=voicing.frets;
+      const barres=voicing.barres||[];
+
+      return `
+        <div class="voicing-item ${main?'main':''}">
+          <div>
+            <div class="voicing-name">
+              ${label}
+              ${main?'<span style="color:#60a5fa"> ★</span>':''}
+            </div>
+            <div class="register-sub">
+              6弦→1弦：${frets.map(f=>f===-1?'×':f).join(' - ')}
+            </div>
+            <div class="diagram-wrap" style="margin-top:8px">
+              ${renderDiagram(frets,barres)}
+            </div>
+            <div class="barre-list">
+              ${renderBarreList(barres)}
+            </div>
+          </div>
+
+          <div class="voicing-actions">
+            <button type="button" class="btn-small"
+              data-edit-id="${id}" data-edit-index="${index}">編集</button>
+            <button type="button" class="btn-small"
+              data-up-id="${id}" data-up-index="${index}"
+              ${index===0?'disabled':''}>↑</button>
+            <button type="button" class="btn-small"
+              data-down-id="${id}" data-down-index="${index}"
+              ${index===forms.length-1?'disabled':''}>↓</button>
+            <button type="button" class="btn-small btn-danger"
+              data-delete-id="${id}" data-delete-index="${index}">削除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="register-item">
+        <div>
+          <div class="register-title">${escapeHtml(chord.label)}</div>
+          <div class="register-sub">
+            ${escapeHtml(chord.family.ja)}
+            ・${escapeHtml(chord.root.name)}
+            ・登録フォーム数：${forms.length}
+          </div>
+          <div class="voicing-list">${formsHtml}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('registerList').querySelectorAll('[data-edit-id]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      editVoicing(
+        button.dataset.editId,
+        Number(button.dataset.editIndex)
+      );
+    });
+  });
+
+  $('registerList').querySelectorAll('[data-delete-id]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      deleteVoicing(
+        button.dataset.deleteId,
+        Number(button.dataset.deleteIndex)
+      );
+    });
+  });
+
+  $('registerList').querySelectorAll('[data-up-id]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      moveVoicing(
+        button.dataset.upId,
+        Number(button.dataset.upIndex),
+        -1
+      );
+    });
+  });
+
+  $('registerList').querySelectorAll('[data-down-id]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      moveVoicing(
+        button.dataset.downId,
+        Number(button.dataset.downIndex),
+        1
+      );
+    });
+  });
+}
+
+/* =========================================================
+   登録状況
+========================================================= */
+
+function updateStats(){
+  const ids=Object.keys(registeredData).filter(id=>getChordInfo(id));
+  const total=ids.length;
+
+  let valid=0;
+
+  ids.forEach(id=>{
+    registeredData[id].forEach(voicing=>{
+      if(validateVoicing(id,voicing).valid)valid++;
+    });
+  });
+
+  $('totalCount').textContent=total;
+  $('validCount').textContent=valid;
+  $('missingCount').textContent=144-total;
+}
+
+/* =========================================================
+   JSON生成
+========================================================= */
+
+function createExportData(){
+  const output={};
+
+  const ids=Object.keys(registeredData).sort((a,b)=>{
+    const ca=getChordInfo(a);
+    const cb=getChordInfo(b);
+
+    if(!ca||!cb)return a.localeCompare(b);
+
+    if(ca.root.pc!==cb.root.pc)return ca.root.pc-cb.root.pc;
+
+    return FAMILIES.findIndex(f=>f.id===ca.family.id)-
+      FAMILIES.findIndex(f=>f.id===cb.family.id);
+  });
+
+  ids.forEach(id=>{
+    const forms=registeredData[id]||[];
+
+    const validForms=forms.filter(voicing=>
+      validateVoicing(id,voicing).valid
+    );
+
+    if(validForms.length){
+      output[id]=validForms.map(voicing=>({
+        frets:voicing.frets.slice(),
+        barres:voicing.barres.map(barre=>({...barre}))
+      }));
+    }
+  });
+
+  return output;
+}
+
+function generateJson(){
+  const output=createExportData();
+
+  // インデント・改行なしで出力
+  $('jsonOutput').value=JSON.stringify(output);
+
+  return output;
+}
+
+async function copyJson(){
+  const output=generateJson();
+
+  if(!Object.keys(output).length){
+    alert('出力できるコードデータがありません。');
+    return;
+  }
+
+  try{
+    await navigator.clipboard.writeText(
+      JSON.stringify(output)
+    );
+    alert('JSONをコピーしました。');
+  }catch{
+    $('jsonOutput').focus();
+    $('jsonOutput').select();
+    alert('自動コピーできませんでした。選択されたJSONを手動でコピーしてください。');
+  }
+}
+
+function downloadJson(){
+  const output=generateJson();
+
+  if(!Object.keys(output).length){
+    alert('出力できるコードデータがありません。');
+    return;
+  }
+
+  const blob=new Blob(
+    [JSON.stringify(output)],
+    {type:'application/json'}
+  );
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+
+  a.href=url;
+  a.download=`guitar-chord-data-${date}.json`;
+  a.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* =========================================================
+   JSON読み込み処理
+========================================================= */
+
+function parseImportData(rawText){
+  let data;
+
+  try{
+    data=JSON.parse(rawText);
+  }catch(e){
+    throw new Error('JSONの構文が正しくありません。'+e.message);
+  }
+
+  if(!data||typeof data!=='object'||Array.isArray(data)){
+    throw new Error('JSONの最上位はオブジェクトにしてください。');
+  }
+
+  const validData={};
+  const errors=[];
+
+  Object.entries(data).forEach(([id,value])=>{
+    if(!getChordInfo(id)){
+      errors.push(`${id}: 不明なコードID`);
+      return;
+    }
+
+    if(!Array.isArray(value)){
+      errors.push(`${id}: フォーム一覧は配列で指定してください。`);
+      return;
+    }
+
+    const accepted=[];
+
+    value.forEach((item,index)=>{
+      const voicing=normalizeVoicing(item);
+
+      if(!voicing){
+        errors.push(`${id} フォーム${index+1}: フォームの形式が不正です`);
+        return;
+      }
+
+      const validation=validateVoicing(id,voicing);
+
+      if(validation.valid){
+        accepted.push(cloneVoicing(voicing));
+      }else{
+        errors.push(`${id} フォーム${index+1}: ${validation.message}`);
+      }
+    });
+
+    if(accepted.length){
+      validData[id]=accepted;
+    }else{
+      errors.push(`${id}: 有効なフォームがありません`);
+    }
+  });
+
+  return {validData,errors};
+}
+
+function applyImport(rawText){
+  const status=$('importStatus');
+
+  try{
+    const {validData,errors}=parseImportData(rawText);
+
+    const ids=Object.keys(validData);
+    const importedForms=Object.values(validData)
+      .reduce((sum,forms)=>sum+forms.length,0);
+
+    if(!ids.length){
+      throw new Error('読み込める有効なコードデータがありません。');
+    }
+
+    const mode=document.querySelector(
+      'input[name="importMode"]:checked'
+    ).value;
+
+    const next=mode==='replace'?{}:{
+      ...registeredData
+    };
+
+    ids.forEach(id=>{
+      next[id]=validData[id].map(cloneVoicing);
+    });
+
+    const errorText=errors.length
+      ?'\n\n読み込み対象外：\n'+errors.slice(0,15).join('\n')+
+        (errors.length>15?`\nほか${errors.length-15}件`:'')
+      :'';
+
+    const modeText=mode==='replace'
+      ?'既存データをすべて置き換えます。'
+      :'同じコードIDのデータを置き換え、それ以外は維持します。';
+
+    if(!confirm(
+      `読み込みコード数：${ids.length}件\n`+
+      `読み込みフォーム数：${importedForms}件\n`+
+      `無効データ：${errors.length}件\n\n`+
+      `${modeText}${errorText}\n\n実行しますか？`
+    )){
+      return;
+    }
+
+    registeredData=next;
+
+    resetEditMode();
+    resetBoard();
+    saveLocalData();
+    renderList();
+    updateStats();
+
+    status.className='status good';
+    status.textContent=
+      `${ids.length}コード・${importedForms}フォームを読み込みました。`+
+      ` 読み込み対象外：${errors.length}件`;
+
+    status.classList.remove('hidden');
+
+  }catch(e){
+    status.className='status bad';
+    status.textContent=`読み込み失敗：${e.message}`;
+    status.classList.remove('hidden');
+  }
+}
+
+/* =========================================================
+   JSONテキスト読み込み
+========================================================= */
+
+function importText(){
+  const text=$('jsonInput').value.trim();
+
+  if(!text){
+    alert('JSONを貼り付けてください。');
+    return;
+  }
+
+  applyImport(text);
+}
+
+/* =========================================================
+   JSONファイル読み込み
+========================================================= */
+
+function importFile(){
+  const file=$('jsonFile').files[0];
+
+  if(!file){
+    alert('JSONファイルを選択してください。');
+    return;
+  }
+
+  const reader=new FileReader();
+
+  reader.onload=()=>{
+    applyImport(String(reader.result));
+  };
+
+  reader.onerror=()=>{
+    const status=$('importStatus');
+    status.className='status bad';
+    status.textContent='ファイルを読み込めませんでした。';
+    status.classList.remove('hidden');
+  };
+
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   イベント
+========================================================= */
+
+$('registerBtn').addEventListener('click',registerChord);
+$('resetBtn').addEventListener('click',resetBoard);
+
+$('cancelEditBtn').addEventListener('click',()=>{
+  resetEditMode();
+  resetBoard();
+});
+
+$('rootSelect').addEventListener('change',updateValidation);
+$('familySelect').addEventListener('change',updateValidation);
+
+$('listRootFilter').addEventListener('change',renderList);
+$('listFamilyFilter').addEventListener('change',renderList);
+
+$('clearAllBtn').addEventListener('click',()=>{
+  if(!Object.keys(registeredData).length)return;
+
+  if(!confirm('登録済みのコードデータをすべて削除します。よろしいですか？')){
+    return;
+  }
+
+  registeredData={};
+  resetEditMode();
+  resetBoard();
+
+  saveLocalData();
+  renderList();
+  updateStats();
+});
+
+$('generateBtn').addEventListener('click',generateJson);
+$('copyBtn').addEventListener('click',copyJson);
+$('downloadBtn').addEventListener('click',downloadJson);
+$('importTextBtn').addEventListener('click',importText);
+$('importFileBtn').addEventListener('click',importFile);
+
+$('clearInputBtn').addEventListener('click',()=>{
+  if(!$('jsonInput').value)return;
+
+  if(confirm('JSON入力欄をクリアしますか？')){
+    $('jsonInput').value='';
+  }
+});
+
+/* =========================================================
+   初期表示
+========================================================= */
+
+initialize();
+
+</script>
+</body>
+</html>
