@@ -356,13 +356,18 @@ textarea{min-height:85px;resize:vertical}
  <div class="modal">
   <h2>WALK MAP 仕様について</h2>
   <h3>データ保存について</h3>
-  <p class="about-text">探索データ（探索範囲・パンくず・ピン・ランドマーク）は<b>ブラウザのIndexedDBに保存</b>されます。サーバーには送信されません。初回起動時に旧LocalStorageデータを自動移行します。<br>ブラウザのデータ削除や端末変更でデータが消える可能性があります。定期的にJSONバックアップを保存してください。</p>
+  <p class="about-text">探索データ（探索範囲・パンくず・ピン・ランドマーク）は<b>ブラウザのIndexedDBに保存</b>されます。保存した探索データを、運営者のサーバーや外部サービスへ送ることはありません（運営者はデータを収集していません）。初回起動時に旧LocalStorageデータを自動移行します。<br>ブラウザのデータ削除や端末変更でデータが消える可能性があります。定期的にJSONバックアップを保存してください。</p>
   <h3>GPSについて</h3>
   <p class="about-text">GPS位置情報には誤差があります。建物内・地下・ビル街などでは精度が低下します。実際に歩いた場所と記録がずれることがあります。パンくずマーカーは正確な移動履歴を保証するものではありません。<br>GPS精度が100mを超える場合は記録を一時保留します。</p>
   <h3>ブラウザについて</h3>
   <p class="about-text">iOS Safariなどでは、GPS・クリップボード・音声再生などの挙動が異なる場合があります。ブラウザの仕様やOSの制限により一部機能が動作しないことがあります。</p>
   <h3>外部サービスについて</h3>
   <p class="about-text">地図タイルに<b>OpenStreetMap</b>を、ランドマーク情報の取得に<b>Overpass API</b>を利用しています。外部サービスの障害や通信状況により、地図・ランドマークが表示されないことがあります。</p>
+  <p class="about-text">これらのサービスを利用するため、次の情報がお使いのブラウザから各サービスへ直接送信されます。<br>
+  ・<b>ランドマークの取得</b>：現在地付近の座標を、Overpass API のサーバー（overpass-api.de ほか予備サーバー）へ送信します。<br>
+  ・<b>地図の表示</b>：表示している範囲の地図画像を OpenStreetMap のサーバーから読み込むため、表示中の地域が同サーバーに伝わります。<br>
+  ・<b>Googleマップ・Web検索・公式サイトのボタン</b>：押したときだけ、ランドマークの座標や名称・住所を含むページを新しいタブで開きます。<br>
+  いずれの通信でも、IPアドレスなどの通信情報が各サービスに届きます。取り扱いは各サービスのプライバシーポリシーに従います。</p>
   <h3>プライバシーについて</h3>
   <p class="about-text">パンくずマーカーの表示ON/OFFボタン（軌跡）で、スクリーンショット投稿時の生活圏推測を防ぐことができます。OFFにしても記録は継続され、データは保持されます。</p>
   <div class="modalactions"><button class="action primary" id="closeAbout">閉じる</button></div>
@@ -427,7 +432,7 @@ try{
   legacyDataFound=true;
   data={...fresh(),...raw};
   if(!Array.isArray(data.landmarks))data.landmarks=[];
-  if(!Array.isArray(data.landmarkCells))data.landmarkCells=[];
+  data.landmarkCells=pruneLandmarkCells(data.landmarkCells);
   if(!Array.isArray(data.discoveredLandmarks))data.discoveredLandmarks=[];
   if(!Array.isArray(data.breadcrumbs))data.breadcrumbs=[];
   if(typeof data.trackBuffer!=="number")data.trackBuffer=0;
@@ -511,7 +516,7 @@ function normalizeStoredData(raw){
  if(!Array.isArray(loaded.explored))loaded.explored=[];
  if(!Array.isArray(loaded.pins))loaded.pins=[];
  if(!Array.isArray(loaded.landmarks))loaded.landmarks=[];
- if(!Array.isArray(loaded.landmarkCells))loaded.landmarkCells=[];
+ loaded.landmarkCells=pruneLandmarkCells(loaded.landmarkCells);
  if(!Array.isArray(loaded.discoveredLandmarks))loaded.discoveredLandmarks=[];
  if(!Array.isArray(loaded.breadcrumbs))loaded.breadcrumbs=[];
  if(typeof loaded.trackBuffer!=="number")loaded.trackBuffer=0;
@@ -697,12 +702,12 @@ function initMap(){
  currentPositionRenderer=L.svg({pane:"currentPositionPane"});
 
  // タイルの先読みを抑えてメモリ使用量を軽減
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
   maxZoom:MAP_MAX_ZOOM,
   updateWhenIdle:true,
   updateWhenZooming:false,
   keepBuffer:1,
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
  }).addTo(map);
 
  // 軌跡はCanvas rendererで描画
@@ -1395,11 +1400,26 @@ function isInsideRevealedArea(lat,lng){
  });
 }
 
-// 約55m四方のセル単位＋パンくず件数で取得済み範囲を管理
-// 新しいパンくずが増えた場合、同じセルでも再取得する
+// 約55m四方のセル単位で取得済み範囲を管理する（場所だけで判定）
+const CELL_KEY_PREFIX="v4:";
+const LANDMARK_REFETCH_DISTANCE=150;
 function cellKey(lat,lng){
- // 約55m四方のセル＋パンくず件数。新しい霧解除地点が増えたら同じセルも再取得
- return `v3:${Math.floor(lat*1800)},${Math.floor(lng*1800)}:${data.breadcrumbs.length}`;
+ return `${CELL_KEY_PREFIX}${Math.floor(lat*1800)},${Math.floor(lng*1800)}`;
+}
+function cellCenter(key){
+ const m=/^v4:(-?\d+),(-?\d+)$/.exec(key);
+ return m?{lat:(+m[1]+.5)/1800,lng:(+m[2]+.5)/1800}:null;
+}
+// 旧形式（パンくず件数入り）のキーは判定に使えないため捨てる
+function pruneLandmarkCells(cells){
+ return Array.isArray(cells)?[...new Set(cells.filter(k=>typeof k==="string"&&cellCenter(k)))]:[];
+}
+// 取得半径は250m。過去に取得した地点から150m以内なら、範囲の大半が取得済みなので再取得しない
+function isNearFetchedCell(lat,lng){
+ return data.landmarkCells.some(k=>{
+  const c=cellCenter(k);
+  return c&&dist({lat,lng},c)<=LANDMARK_REFETCH_DISTANCE;
+ });
 }
 
 // ランドマーク情報は削除せず、表示時に距離だけを判定する。
@@ -1416,7 +1436,7 @@ async function fetchNearbyLandmarks(lat,lng,force=false){
  const firstFetch=!hasLandmarkFetchAttempted;
 
  // 取得済み・取得中の同一セルは静かにスキップする
- if(!force&&data.landmarkCells.includes(key))return false;
+ if(!force&&isNearFetchedCell(lat,lng))return false;
  if(fetchingCells.has(key))return false;
 
  const elapsed=Date.now()-lastLandmarkFetch;
@@ -1699,7 +1719,7 @@ function renderLandmarks(){
   const description=lm.description||"地図データに詳しい説明は登録されていません。";
   const discoveryDate=data.landmarkDiscoveryDates[lm.id];
   const dateStr=discoveryDate?`<div class="small">発見日：${new Date(discoveryDate).toLocaleDateString("ja-JP")}</div>`:"";
-  marker.bindPopup(`<div class="pinpopup"><b>${found?esc(lm.name):"✦ 未発見のランドマーク"}</b><div class="small">${esc(lm.categoryGroup||lm.category||"その他の施設")}</div>${found?dateStr:""}<div class="small">${esc(description)}</div>${!found?'<div class="small">近づくと発見できます</div>':""}<div class="lmlinks">${found?`<button type="button" onclick="window.walkLandmarkFavorite('${esc(lm.id)}')">${isFav?"★ お気に入り解除":"☆ お気に入り"}</button>`:""}${landmarkLinkButtons(lm,found)}</div></div>`);
+  marker.bindPopup(`<div class="pinpopup"><b>${found?esc(lm.name):"✦ 未発見のランドマーク"}</b><div class="small">${esc(lm.categoryGroup||lm.category||"その他の施設")}</div>${found?dateStr:""}<div class="small">${esc(description)}</div>${!found?'<div class="small">近づくと発見できます</div>':""}<div class="lmlinks">${found?`<button type="button" data-lm-fav data-id="${esc(lm.id)}">${isFav?"★ お気に入り解除":"☆ お気に入り"}</button>`:""}${landmarkLinkButtons(lm,found)}</div></div>`);
   attachTapHandler(marker,{
    icon:found?(lm.icon||"📍"):"✦",
    title:found?lm.name:"？？？",
@@ -1712,7 +1732,13 @@ function renderLandmarks(){
  }
 }
 
-window.walkLandmarkFavorite=id=>toggleFavorite(id);
+// ポップアップ内のお気に入りボタン（idをonclickに埋め込まず、data属性から読む）
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-lm-fav]");
+ if(!b)return;
+ e.stopPropagation();
+ toggleFavorite(b.dataset.id);
+});
 
 function toggleFavorite(id){
  const idx=data.favoriteLandmarks.indexOf(id);
@@ -1857,11 +1883,19 @@ function renderPins(){
    icon:pinIcons[p.type]||pinIcons.other
   }).addTo(pinLayer);
 
-  m.bindPopup(`<div class="pinpopup"><b>${esc(t.emoji+" "+p.name)}</b><div class="small">${esc(t.label)}</div><div class="small">${esc(p.content||"メモなし")}</div><button onclick="window.walkEdit('${p.id}')">編集</button><button onclick="window.walkDelete('${p.id}')">削除</button></div>`);
+  m.bindPopup(`<div class="pinpopup"><b>${esc(t.emoji+" "+p.name)}</b><div class="small">${esc(t.label)}</div><div class="small">${esc(p.content||"メモなし")}</div><button type="button" data-pin-action="edit" data-id="${esc(p.id)}">編集</button><button type="button" data-pin-action="delete" data-id="${esc(p.id)}">削除</button></div>`);
   attachTapHandler(m,{icon:t.emoji,title:p.name||"(名前なし)",sub:t.label});
  });
 }
 
+// ピンのポップアップ内ボタン（idをonclickに埋め込まず、data属性から読む）
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-pin-action]");
+ if(!b)return;
+ e.stopPropagation();
+ if(b.dataset.pinAction==="edit")window.walkEdit(b.dataset.id);
+ else if(b.dataset.pinAction==="delete")window.walkDelete(b.dataset.id);
+});
 window.walkEdit=id=>{
  let p=data.pins.find(x=>x.id===id);
 
@@ -2362,7 +2396,7 @@ async function applyBackupObject(obj){
   explored:obj.explored,
   pins:obj.pins,
   landmarks:Array.isArray(obj.landmarks)?obj.landmarks:[],
-  landmarkCells:Array.isArray(obj.landmarkCells)?obj.landmarkCells:[],
+  landmarkCells:pruneLandmarkCells(obj.landmarkCells),
   discoveredLandmarks:Array.isArray(obj.discoveredLandmarks)?obj.discoveredLandmarks:[],
   breadcrumbs:Array.isArray(obj.breadcrumbs)?obj.breadcrumbs:[],
   trackBuffer:Number(obj.trackBuffer)||0,
