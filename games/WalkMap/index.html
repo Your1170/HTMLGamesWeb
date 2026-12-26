@@ -69,6 +69,15 @@ textarea{min-height:85px;resize:vertical}
 .pinpopup b{font-size:15px}.pinpopup .small{font-size:12px;margin:5px 0}
 .pinpopup button{border:1px solid #8b7554;background:#ddc69e;border-radius:5px;padding:5px 8px;color:#493824;margin-right:4px}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#e1cba5}
+.pinpopup .lmlinks{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.pinpopup .lmlinks button,.pinpopup .lmlinks a{margin:0}
+.pinpopup .lmlinks a{display:inline-block;border:1px solid #8b7554;background:#ddc69e;border-radius:5px;padding:5px 8px;color:#493824;text-decoration:none;font-size:13px}
+.cluster-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:240px;overflow-y:auto}
+.pinpopup .cluster-list button{display:flex;align-items:center;gap:8px;width:100%;margin:0;text-align:left}
+.cluster-list .cicon{font-size:18px;flex:0 0 22px;text-align:center}
+.cluster-list .ctext{display:flex;flex-direction:column;min-width:0}
+.cluster-list .ctext small{font-size:11px;opacity:.8}
+.landactions a.action{text-align:center;text-decoration:none}
 
 /* 通知 */
 .toast{position:absolute;z-index:1500;top:76px;left:50%;transform:translateX(-50%);background:#443626e8;color:#f0dfbf;padding:9px 14px;border-radius:20px;font-size:12px;display:none;white-space:normal;max-width:90%;text-align:center}
@@ -440,7 +449,7 @@ let map,watchId=null,gpsActive=false,currentMarker=null,
  accuracyCircle=null,pendingLatLng=null,editingPin=null,
  selectedType="surprise",landmarkLayer=L.layerGroup(),
  pinLayer=L.layerGroup(),trackLayer=L.layerGroup(),
- trackRenderer=null,viewMode="explore",
+ trackRenderer=null,currentPositionRenderer=null,breadcrumbMarkers=new Map(),landmarkMarkers=new Map(),viewMode="explore",
  fetchingCells=new Set(),lastLandmarkFetch=0,activeLandmarkRequests=new Set(),
  landmarkRequestGeneration=0,hasLandmarkFetchAttempted=false,landmarkThrottleNoticeShown=false,
  fogFrame=null,layerFrame=null,pinPlacementMode=false;
@@ -684,6 +693,8 @@ function initMap(){
  map.getPane("landmarkPane").style.zIndex="650";
  map.createPane("currentPositionPane");
  map.getPane("currentPositionPane").style.zIndex="750";
+ // preferCanvas時はペイン全体を覆うcanvasが作られ、下のランドマーク・軌跡のタップを奪うためSVGで描画する
+ currentPositionRenderer=L.svg({pane:"currentPositionPane"});
 
  // タイルの先読みを抑えてメモリ使用量を軽減
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
@@ -965,20 +976,25 @@ function recordBreadcrumb(lat,lng){
 function renderBreadcrumbs(){
  if(!map)return;
 
- trackLayer.clearLayers();
-
  // 表示設定がOFFなら描画しない
- if(!data.showBreadcrumbs)return;
-
+ if(!data.showBreadcrumbs){trackLayer.clearLayers();breadcrumbMarkers.clear();return;}
  const visibleBounds=map.getBounds().pad(.1);
-
+ // 差分更新：開いているポップアップを消さないため、全消去しない
+ const wanted=new Map();
  data.breadcrumbs.forEach(p=>{
-  if(!visibleBounds.contains([p.lat,p.lng]))return;
-
   // 補正座標があれば使用、なければ元座標
   const displayLat=p.correctedLat!=null?p.correctedLat:p.lat;
   const displayLng=p.correctedLng!=null?p.correctedLng:p.lng;
-  const count=p.count||1;
+  if(!visibleBounds.contains([displayLat,displayLng]))return;
+  wanted.set(`${displayLat},${displayLng}`,{displayLat,displayLng,count:p.count||1});
+ });
+ for(const [key,entry] of breadcrumbMarkers){
+  const w=wanted.get(key);
+  if(!w||w.count!==entry.count){trackLayer.removeLayer(entry.marker);breadcrumbMarkers.delete(key);}
+ }
+ wanted.forEach((w,key)=>{
+  if(breadcrumbMarkers.has(key))return;
+  const {displayLat,displayLng,count}=w;
 
   const marker=L.circleMarker([displayLat,displayLng],{
    renderer:trackRenderer,
@@ -989,7 +1005,7 @@ function renderBreadcrumbs(){
    fillOpacity:.95,
    opacity:.95
   }).addTo(trackLayer);
-
+  breadcrumbMarkers.set(key,{marker,count});
   marker.bindPopup(`<div class="pinpopup"><b>歩行軌跡</b><div class="small">通過回数：${count}回</div><div class="small">状態：${trackLevel(count)}</div></div>`);
  });
 }
@@ -1048,6 +1064,9 @@ function gpsPosition(pos){
  if(!currentMarker){
   currentMarker=L.circleMarker(ll,{
    pane:"currentPositionPane",
+  renderer:currentPositionRenderer,
+  // 真下のランドマーク・ピンをタップできるよう、現在地マーカーはタップを受けない
+  interactive:false,
    radius:7,
    color:"#f3e4c7",
    weight:3,
@@ -1084,7 +1103,10 @@ function gpsPosition(pos){
   color:"#755b3c",
   weight:1,
   fillColor:"#b99b6d",
-  fillOpacity:.12
+  fillOpacity:.12,
+  // 別canvasが軌跡canvasの上に重なるとパンくずのタップを奪うため、同じrendererに描く
+  renderer:trackRenderer,
+  interactive:false
  }).addTo(map);
 
  if(data.lastPosition){
@@ -1548,10 +1570,94 @@ function showDiscovery(lm){
  beep("landmark");
 }
 
+/* ---- ランドマークの外部検索 ---- */
+// OSMの住所タグから住所文字列を作る（なければ空文字）
+function landmarkAddress(tags={}){
+ if(tags["addr:full"])return tags["addr:full"];
+ const keys=["addr:province","addr:state","addr:city","addr:suburb","addr:quarter","addr:neighbourhood","addr:street","addr:block_number","addr:housenumber"];
+ return [...new Set(keys.map(k=>tags[k]).filter(Boolean))].join("");
+}
+function landmarkSearchQuery(lm){
+ return [lm.name,landmarkAddress(lm.tags)].filter(Boolean).join(" ");
+}
+// 公式サイト（http/httpsのみ許可）
+function landmarkWebsite(tags={}){
+ const raw=tags.website||tags["contact:website"]||tags.url;
+ if(!raw)return null;
+ try{
+  const u=new URL(/^https?:\/\//i.test(raw)?raw:`https://${raw}`);
+  return /^https?:$/.test(u.protocol)?u.href:null;
+ }catch{return null;}
+}
+function landmarkExternalUrl(lm,kind){
+ if(kind==="mapPos")return `https://www.google.com/maps/search/?api=1&query=${lm.lat},${lm.lng}`;
+ if(kind==="mapName")return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(landmarkSearchQuery(lm))}`;
+ if(kind==="web")return `https://www.google.com/search?q=${encodeURIComponent(landmarkSearchQuery(lm))}`;
+ if(kind==="site")return landmarkWebsite(lm.tags);
+ return null;
+}
+// 外部リンクボタン群のHTML。未発見は名前を隠すため位置検索のみ
+function landmarkLinkButtons(lm,found,cls=""){
+ const btn=(kind,label)=>`<button type="button" class="${cls}" data-lm-link="${kind}" data-id="${esc(lm.id)}">${label}</button>`;
+ let html=btn("mapPos","Googleマップ(位置)");
+ if(found){
+  html+=btn("mapName","Googleマップ(店名)")+btn("web","Webで調べる");
+  if(landmarkWebsite(lm.tags))html+=btn("site","公式サイト");
+ }
+ return html;
+}
+// ポップアップ・図鑑のリンクボタンをまとめて処理
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-lm-link]");
+ if(!b)return;
+ e.preventDefault();
+ e.stopPropagation();
+ const lm=data.landmarks.find(x=>x.id===b.dataset.id);
+ if(!lm)return;
+ const kind=b.dataset.lmLink;
+ if(kind!=="mapPos"&&!lm.discovered)return;
+ const url=landmarkExternalUrl(lm,kind);
+ if(url)window.open(url,"_blank","noopener");
+});
+
+/* ---- 近接マーカーの一覧表示 ---- */
+const CLUSTER_TAP_RADIUS=30;
+// マーカーのタップ時、画面上で近くに他のマーカーがあれば一覧を出す
+function attachTapHandler(marker,info){
+ marker.walkInfo=info;
+ // bindPopup標準のクリック処理を外し、一覧判定を挟む
+ marker.off("click");
+ marker.on("click",e=>{
+  L.DomEvent.stop(e);
+  const origin=map.latLngToContainerPoint(marker.getLatLng());
+  const near=[...landmarkLayer.getLayers(),...pinLayer.getLayers()].filter(m=>
+   m.walkInfo&&map.latLngToContainerPoint(m.getLatLng()).distanceTo(origin)<=CLUSTER_TAP_RADIUS
+  );
+  if(near.length<=1){marker.openPopup();return;}
+  near.sort((a,b)=>map.latLngToContainerPoint(a.getLatLng()).distanceTo(origin)-map.latLngToContainerPoint(b.getLatLng()).distanceTo(origin));
+  const root=document.createElement("div");
+  root.className="pinpopup";
+  root.innerHTML=`<b>この付近 ${near.length}件</b><div class="cluster-list"></div>`;
+  const list=root.querySelector(".cluster-list");
+  near.forEach(m=>{
+   const b=document.createElement("button");
+   b.type="button";
+   b.innerHTML=`<span class="cicon">${esc(m.walkInfo.icon)}</span><span class="ctext"><span>${esc(m.walkInfo.title)}</span><small>${esc(m.walkInfo.sub)}</small></span>`;
+   b.onclick=ev=>{
+    ev.stopPropagation();
+    map.closePopup();
+    m.openPopup();
+   };
+   list.appendChild(b);
+  });
+  L.popup({maxWidth:260}).setLatLng(marker.getLatLng()).setContent(root).openOn(map);
+ });
+}
+
 function renderLandmarks(){
  if(!map)return;
 
- landmarkLayer.clearLayers();
+ const wantedIds=new Set();
 
  // 画面内と周辺のランドマークのみマーカー化
  const visibleBounds=map.getBounds().pad(.15);
@@ -1567,6 +1673,11 @@ function renderLandmarks(){
   // 未発見・発見済みを問わず、霧の状態に関係なく表示する
   const found=lm.discovered;
   const isFav=data.favoriteLandmarks.includes(lm.id);
+  wantedIds.add(lm.id);
+  const sig=JSON.stringify([lm.lat,lm.lng,lm.name,lm.icon,lm.description,lm.category,lm.categoryGroup,!!found,isFav,data.landmarkDiscoveryDates[lm.id]||0]);
+  const prevEntry=landmarkMarkers.get(lm.id);
+  if(prevEntry&&prevEntry.sig===sig)return;
+  if(prevEntry){landmarkLayer.removeLayer(prevEntry.marker);landmarkMarkers.delete(lm.id);}
   const icon=found?(lm.icon||"📍"):"✦";
   const favStar=found&&isFav?`<span style="font-size:12px;position:absolute;top:-4px;right:-4px">⭐</span>`:"";
 
@@ -1588,14 +1699,20 @@ function renderLandmarks(){
   const description=lm.description||"地図データに詳しい説明は登録されていません。";
   const discoveryDate=data.landmarkDiscoveryDates[lm.id];
   const dateStr=discoveryDate?`<div class="small">発見日：${new Date(discoveryDate).toLocaleDateString("ja-JP")}</div>`:"";
-  marker.bindPopup(`<div class="pinpopup"><b>${found?esc(lm.name):"✦ 未発見のランドマーク"}</b><div class="small">${esc(lm.categoryGroup||lm.category||"その他の施設")}</div>${found?dateStr:""}<div class="small">${esc(description)}</div>${!found?'<div class="small">近づくと発見できます</div>':""}<div style="margin-top:7px">${found?`<button type="button" onclick="window.walkLandmarkFavorite('${esc(lm.id)}')">${isFav?"★ お気に入り解除":"☆ お気に入り"}</button>`:""}<button type="button" onclick="window.walkLandmarkGoogleMap(${lm.lat},${lm.lng})">Googleマップで場所を確認</button></div></div>`);
-  // 未発見でもマーカーのタップでポップアップを確実に表示する
-  marker.on("click",()=>marker.openPopup());
+  marker.bindPopup(`<div class="pinpopup"><b>${found?esc(lm.name):"✦ 未発見のランドマーク"}</b><div class="small">${esc(lm.categoryGroup||lm.category||"その他の施設")}</div>${found?dateStr:""}<div class="small">${esc(description)}</div>${!found?'<div class="small">近づくと発見できます</div>':""}<div class="lmlinks">${found?`<button type="button" onclick="window.walkLandmarkFavorite('${esc(lm.id)}')">${isFav?"★ お気に入り解除":"☆ お気に入り"}</button>`:""}${landmarkLinkButtons(lm,found)}</div></div>`);
+  attachTapHandler(marker,{
+   icon:found?(lm.icon||"📍"):"✦",
+   title:found?lm.name:"？？？",
+   sub:(lm.categoryGroup||lm.category||"その他の施設")+(found?"":" ・未発見")
+  });
+  landmarkMarkers.set(lm.id,{marker,sig});
  });
+ for(const [id,entry] of landmarkMarkers){
+  if(!wantedIds.has(id)){landmarkLayer.removeLayer(entry.marker);landmarkMarkers.delete(id);}
+ }
 }
 
 window.walkLandmarkFavorite=id=>toggleFavorite(id);
-window.walkLandmarkGoogleMap=(lat,lng)=>window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,"_blank");
 
 function toggleFavorite(id){
  const idx=data.favoriteLandmarks.indexOf(id);
@@ -1664,7 +1781,7 @@ function renderLandmarkBook(){
    <div class="landactions">
     ${lm.discovered?`<button class="action fav-btn" data-id="${esc(lm.id)}">${isFav?"★":"☆"}</button>`:""}
     <button class="action map-btn" data-id="${esc(lm.id)}">地図で見る</button>
-    <button class="action gmap-btn" data-lat="${lm.lat}" data-lng="${lm.lng}">Google Maps</button>
+    ${landmarkLinkButtons(lm,lm.discovered,"action")}
    </div>`;
 
   div.innerHTML=`
@@ -1700,16 +1817,6 @@ function renderLandmarkBook(){
    },0);
   };
 
-  // Google Mapsボタン
-  const gmapBtn=div.querySelector(".gmap-btn");
-  if(gmapBtn){
-   gmapBtn.onclick=e=>{
-    e.stopPropagation();
-    const lat=parseFloat(gmapBtn.dataset.lat);
-    const lng=parseFloat(gmapBtn.dataset.lng);
-    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,"_blank");
-   };
-  }
 
   list.appendChild(div);
  });
@@ -1751,6 +1858,7 @@ function renderPins(){
   }).addTo(pinLayer);
 
   m.bindPopup(`<div class="pinpopup"><b>${esc(t.emoji+" "+p.name)}</b><div class="small">${esc(t.label)}</div><div class="small">${esc(p.content||"メモなし")}</div><button onclick="window.walkEdit('${p.id}')">編集</button><button onclick="window.walkDelete('${p.id}')">削除</button></div>`);
+  attachTapHandler(m,{icon:t.emoji,title:p.name||"(名前なし)",sub:t.label});
  });
 }
 
@@ -2428,6 +2536,9 @@ renderBreadcrumbs();
 if(data.lastPosition){
  L.circleMarker([data.lastPosition.lat,data.lastPosition.lng],{
   pane:"currentPositionPane",
+  renderer:currentPositionRenderer,
+  // 真下のランドマーク・ピンをタップできるよう、現在地マーカーはタップを受けない
+  interactive:false,
   radius:5,
   color:"#f3e4c7",
   weight:2,

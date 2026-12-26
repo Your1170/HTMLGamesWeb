@@ -36,12 +36,12 @@ const games = [
 },
 {
     title: "お散歩マッピング",
-    description: "歩いたところをマッピングします。",
+    description: "現実世界で歩いたところをマッピングします。",
     author: ["RYO"],
     addedDate: "2026-11-18",
     genre: "位置情報ゲーム",
     icon: "./gameIcons/WalkMap.svg",
-    ai: ["ChatGPT"],
+    ai: ["ChatGPT", "AWS Kiro"],
     href: "./games/WalkMap/",
     enabled: true
 },
